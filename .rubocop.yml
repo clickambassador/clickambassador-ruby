@@ -1,0 +1,32 @@
+AllCops:
+  TargetRubyVersion: 3.1
+  NewCops: disable
+  SuggestExtensions: false
+  Exclude:
+    - "lib/clickambassador/generated/**/*"
+    - "vendor/**/*"
+
+Metrics/AbcSize:
+  Max: 45
+Metrics/ClassLength:
+  Max: 200
+Metrics/CyclomaticComplexity:
+  Max: 14
+Metrics/MethodLength:
+  Max: 30
+Metrics/ParameterLists:
+  Max: 8
+Metrics/PerceivedComplexity:
+  Max: 14
+Naming/MethodParameterName:
+  MinNameLength: 2
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/Documentation:
+  Exclude: ["spec/**/*", "script/**/*", "examples/**/*"]
+# The generator is one readable script; its size is not a design problem.
+Metrics:
+  Exclude: ["script/**/*", "spec/**/*"]
+Layout/LineLength:
+  Max: 130
+  Exclude: ["script/**/*", "spec/**/*"]

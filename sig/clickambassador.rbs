@@ -1,0 +1,150 @@
+module Clickambassador
+  VERSION: String
+  API_VERSION: String
+  SPEC_SHA256: String
+  OPERATIONS: Hash[String, Operation]
+  ERROR_CLASSES: Hash[String, singleton(APIError)]
+  STATUS_CODES: Hash[Integer, String]
+
+  type request_options = { api_key: String?, timeout: Numeric, max_retries: Integer, headers: Hash[String | Symbol, String], accept: String }
+                       | Hash[Symbol, untyped]
+
+  class Error < StandardError
+  end
+
+  class ConnectionError < Error
+  end
+
+  class TimeoutError < ConnectionError
+  end
+
+  class APIError < Error
+    attr_reader status: Integer
+    attr_reader code: String
+    attr_reader details: Array[Hash[String, String]]?
+    attr_reader request_id: String?
+    attr_reader headers: Hash[String, String]
+    attr_reader body: untyped
+
+    def initialize: (String message, status: Integer, code: String, ?details: Array[Hash[String, String]]?, ?request_id: String?, ?headers: Hash[String, String], ?body: untyped) -> void
+  end
+
+  class UnauthorizedError < APIError
+  end
+
+  class ForbiddenError < APIError
+  end
+
+  class NotFoundError < APIError
+  end
+
+  class InvalidError < APIError
+  end
+
+  class ConflictError < APIError
+  end
+
+  class RateLimitedError < APIError
+    def retry_after: () -> Float?
+  end
+
+  class UnsupportedError < APIError
+  end
+
+  class InternalError < APIError
+  end
+
+  module Util
+    def self.camelize: (String | Symbol name) -> String
+    def self.underscore: (String | Symbol name) -> String
+    def self.wire: (untyped value) -> untyped
+    def self.retry_after: (Hash[String, String] headers) -> Float?
+  end
+
+  class Operation
+    attr_reader id: String
+    attr_reader http_method: String
+    attr_reader path: String
+    attr_reader path_params: Array[String]
+    attr_reader query: Array[String]
+    attr_reader body: Array[String]?
+    attr_reader audience: String
+    attr_reader scopes: Array[String]
+    attr_reader mutates: bool
+    attr_reader idempotent: bool
+    attr_reader destructive: bool
+    attr_reader money_movement: bool
+    attr_reader dry_run: bool
+    attr_reader public: bool
+    attr_reader csv: bool
+    attr_reader returns: [Symbol, untyped]
+    attr_reader summary: String
+  end
+
+  class Model
+    def self.fields: () -> Hash[Symbol, String]
+    def self.field: (Symbol name, String wire, ?untyped type) -> void
+    def self.cast: (untyped type, untyped value) -> untyped
+    def initialize: (Hash[String, untyped] raw) -> void
+    def to_h: () -> Hash[String, untyped]
+    def []: (String | Symbol key) -> untyped
+  end
+
+  module Models
+  end
+
+  class Response
+    attr_reader status: Integer
+    attr_reader headers: Hash[String, String]
+    attr_reader body: untyped
+    def request_id: () -> String?
+    def dry_run?: () -> bool
+    def idempotency_replayed?: () -> bool
+  end
+
+  class Envelope[T]
+    attr_reader data: T
+    attr_reader response: Response
+    def []: (String | Symbol key) -> untyped
+    def body: () -> Hash[String, untyped]
+    def to_h: () -> Hash[String, untyped]
+  end
+
+  class Page[T] < Envelope[Array[T]]
+    include Enumerable[T]
+    def pagination: () -> Hash[String, untyped]
+    def total: () -> Integer?
+    def each: () { (T) -> void } -> void
+    def next_page?: () -> bool
+    def next_page: () -> Page[T]?
+    def auto_paging_each: () { (T) -> void } -> void
+                        | () -> Enumerator::Lazy[T, void]
+  end
+
+  class Transport
+    def call: (method: String, url: String, headers: Hash[String, String], body: String?, timeout: Numeric) -> [Integer, Hash[String, String], String]
+  end
+
+  class Resource
+    def initialize: (Client client) -> void
+  end
+
+  module Resources
+  end
+
+  class Client
+    include Resources::Root
+
+    DEFAULT_BASE_URL: String
+    DEFAULT_TIMEOUT: Integer
+    DEFAULT_MAX_RETRIES: Integer
+
+    attr_reader base_url: String
+    attr_reader timeout: Numeric
+    attr_reader max_retries: Integer
+
+    def initialize: (?api_key: String?, ?base_url: String?, ?timeout: Numeric, ?max_retries: Integer, ?transport: untyped) -> void
+    def request: (String | Symbol operation_id, ?Hash[Symbol | String, untyped] params) -> untyped
+    def raw_request: (String | Symbol operation_id, ?Hash[Symbol | String, untyped] params) -> Response
+  end
+end
