@@ -72,7 +72,7 @@ client.creator.payouts.request(dry_run: true) if balance.available_cents >= bala
 ### The public marketplace (no token)
 
 ```ruby
-client = Clickambassador::Client.new(api_key: nil)
+client = Clickambassador::Client.new   # a token is not needed, and not required to be absent
 client.public.campaigns.list.auto_paging_each { |c| puts "#{c.name} by #{c.org_name}" }
 client.public.categories.list.each { |category| puts category.label }
 ```

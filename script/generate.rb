@@ -124,7 +124,7 @@ class Generator
       mutates: flags["mutates"], idempotent: flags["idempotent"], destructive: flags["destructive"],
       money_movement: flags["moneyMovement"], dry_run: op["x-ca-dry-run"] == true,
       public: op["security"].empty?, csv: content.key?("text/csv"),
-      returns: returns(id, content.dig("application/json", "schema"))
+      returns: returns(id, content.dig("application/json", "schema"), content.key?("text/csv"))
     }
   end
 
@@ -170,7 +170,7 @@ class Generator
     seen.values
   end
 
-  def returns(id, schema)
+  def returns(id, schema, csv)
     return { kind: :data, runtime: nil, rbs: "untyped" } unless schema&.dig("properties", "data")
 
     data = schema["properties"]["data"]
@@ -183,6 +183,7 @@ class Generator
            end
     rbs = "Page[#{rbs.delete_prefix('Array[').delete_suffix(']')}]" if kind == :page
     rbs = "Envelope[#{rbs}]" if kind == :envelope
+    rbs = "(#{rbs} | String)" if csv
     { kind: kind, runtime: runtime, rbs: rbs }
   end
 

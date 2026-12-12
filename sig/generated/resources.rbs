@@ -128,11 +128,11 @@ module Clickambassador
     end
 
     class AnalyticsCampaign < Resource
-      def get: (id: String, ?from: String, ?to: String, ?request_options: Clickambassador::request_options) -> untyped
+      def get: (id: String, ?from: String, ?to: String, ?request_options: Clickambassador::request_options) -> (untyped | String)
     end
 
     class AnalyticsOrganization < Resource
-      def get: (?from: String, ?to: String, ?report: ("creators" | "financial"), ?request_options: Clickambassador::request_options) -> Models::AnalyticsOrganizationGetResult
+      def get: (?from: String, ?to: String, ?report: ("creators" | "financial"), ?request_options: Clickambassador::request_options) -> (Models::AnalyticsOrganizationGetResult | String)
     end
 
     class Analytics < Resource

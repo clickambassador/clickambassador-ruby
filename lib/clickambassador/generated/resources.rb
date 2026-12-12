@@ -656,7 +656,7 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @param from (optional) First calendar day, UTC, included
       # @param to (optional) Last calendar day, UTC, included
-      # @return [untyped]
+      # @return [(untyped | String)]
       def get(**params) = @client.request("analytics.campaign.get", params)
     end
 
@@ -670,7 +670,7 @@ module Clickambassador
       # @param from (optional) First calendar day, UTC, included
       # @param to (optional) Last calendar day, UTC, included
       # @param report (optional) Which CSV report to return when Accept is text/csv
-      # @return [Models::AnalyticsOrganizationGetResult]
+      # @return [(Models::AnalyticsOrganizationGetResult | String)]
       def get(**params) = @client.request("analytics.organization.get", params)
     end
 

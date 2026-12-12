@@ -3,7 +3,7 @@
 # The public marketplace, no token needed:  ruby -Ilib examples/public.rb
 require "clickambassador"
 
-client = Clickambassador::Client.new(api_key: nil)
+client = Clickambassador::Client.new
 
 puts "Creator categories:"
 client.public.categories.list.first(5).each { |category| puts "  #{category.slug}: #{category.label}" }
