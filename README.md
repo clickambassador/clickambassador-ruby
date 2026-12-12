@@ -19,7 +19,7 @@ From GitHub, today:
 
 ```ruby
 # Gemfile
-gem "clickambassador", git: "https://github.com/clickambassador/clickambassador-ruby", tag: "v0.1.0"
+gem "clickambassador", git: "https://github.com/clickambassador/clickambassador-ruby", tag: "v0.1.1"
 ```
 
 From RubyGems, once published:
@@ -210,9 +210,8 @@ automation a token with a cap, try the call with `dry_run: true` where it is sup
 ## Pagination
 
 List methods that page return a `Clickambassador::Page`: it is Enumerable over its own items, and
-`auto_paging_each` walks every following page (lazily without a block). The API's three page styles
-(`limit`/`offset` with a `total`, `limit`/`offset` with `hasMore`, and `page`/`pageSize` for the public lists) all
-work the same way.
+`auto_paging_each` walks every following page (lazily without a block). The API's page styles (`limit`/`offset` with a `total`, with `hasMore` or with neither, and `page`/`pageSize` for
+the public lists) all work the same way.
 
 ```ruby
 page = client.participations.list(campaign_id: campaign_id, limit: 50)
@@ -257,7 +256,7 @@ Bump `lib/clickambassador/version.rb`, add the section to `CHANGELOG.md`, tag `v
 workflow tests, builds the gem, attests its build provenance and attaches it to a GitHub release. Verify a download:
 
 ```sh
-gh attestation verify clickambassador-0.1.0.gem --repo clickambassador/clickambassador-ruby
+gh attestation verify clickambassador-0.1.1.gem --repo clickambassador/clickambassador-ruby
 ```
 
 Publishing to RubyGems is off until the owner sets it up, once:

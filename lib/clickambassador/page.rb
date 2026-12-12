@@ -36,7 +36,8 @@ module Clickambassador
       @params = params
     end
 
-    # `{ "limit", "offset", "total" }`, `{ "limit", "offset", "hasMore" }` or `{ "page", "pageSize", "hasMore" }`.
+    # `{ "limit", "offset", "total" }`, `{ "limit", "offset", "hasMore" }`, `{ "page", "pageSize", "hasMore" }`
+    # or, for disputes.list, only `{ "limit", "offset" }`.
     def pagination
       body["pagination"] || {}
     end
@@ -85,7 +86,10 @@ module Clickambassador
       return nil unless p.key?("offset")
 
       following = p["offset"] + data.size
-      more = p.key?("hasMore") ? p["hasMore"] : following < p["total"].to_i
+      more = if p.key?("hasMore") then p["hasMore"]
+             elsif p.key?("total") then following < p["total"]
+             else data.size >= p["limit"].to_i # no count at all (disputes.list): a full page may have a successor
+             end
       more ? { offset: following } : nil
     end
   end

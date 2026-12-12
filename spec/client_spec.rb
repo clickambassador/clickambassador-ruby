@@ -99,7 +99,7 @@ RSpec.describe Clickambassador::Client do
     expect { client.campaigns.pause(id: "c1", dry_run: true) }.to raise_error(ArgumentError, /dry_run/)
   end
 
-  it "walks every page of the three pagination styles" do
+  it "walks every page of each pagination style" do
     pages = lambda do |request|
       query = URI.decode_www_form(URI(request[:url]).query.to_s).to_h
       case URI(request[:url]).path
@@ -110,6 +110,9 @@ RSpec.describe Clickambassador::Client do
       when "/api/v1/creator/ledger" # limit / offset / hasMore
         offset = query.fetch("offset", 0).to_i
         [200, { "data" => [{ "id" => "l#{offset}" }], "pagination" => { "limit" => 1, "offset" => offset, "hasMore" => offset < 2 } }]
+      when "/api/v1/disputes" # limit / offset and nothing else
+        offset = query.fetch("offset", 0).to_i
+        [200, { "data" => [{ "id" => "d#{offset}" }, { "id" => "d#{offset + 1}" }].first(3 - offset), "pagination" => { "limit" => 2, "offset" => offset } }]
       else # page / pageSize / hasMore
         page = query.fetch("page", 1).to_i
         [200, { "data" => [{ "id" => "p#{page}" }], "pagination" => { "page" => page, "pageSize" => 1, "hasMore" => page < 3 } }]
@@ -122,6 +125,7 @@ RSpec.describe Clickambassador::Client do
     expect(first.auto_paging_each.map(&:id).to_a).to eq(%w[c0 c1 c2 c3 c4])
     expect(client.creator.ledger.list.auto_paging_each.map(&:id).to_a).to eq(%w[l0 l1 l2])
     expect(client.public.campaigns.list.auto_paging_each.map(&:id).to_a).to eq(%w[p1 p2 p3])
+    expect(client.disputes.list(limit: 2).auto_paging_each.map(&:id).to_a).to eq(%w[d0 d1 d2])
   end
 
   it "returns CSV as a string and other top-level fields through an Envelope" do
