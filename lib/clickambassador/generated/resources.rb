@@ -38,6 +38,7 @@ module Clickambassador
       # @param country (optional) ISO 3166-1 alpha-2
       # @param contact_email (optional)
       # @param brand_name (optional) The first brand; the organization's name when absent
+      # @param sandbox (optional) Make it a sandbox, for good: it funds campaigns with test money, its campaigns never reach the marketplace or real creators, and the sandbox.* operations act for test creators (join, send drafts, post clips with any number of views). Nothing in it is ever charged or paid out
       # @return [Models::AccountOrganization]
       def create(**params) = @client.request("organizations.create", params)
     end
@@ -483,12 +484,13 @@ module Clickambassador
 
       # Invite creators, an email address, or create an open link
       #
-      # Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
+      # Also in bulk: a list of email addresses, one of the organization's creator lists, or the creators of another of its campaigns (`target.kind` emails, list, campaign). With `followUpDays` an unanswered invitation is sent again by itself. Invites up to 500 creators by id (each is notified), one email address (an email is sent), or makes an open link anyone can accept. Creators already invited or participating are skipped and listed in skippedCreatorIds. Free; nothing is owed until an invited creator earns.
       #
       # Operation `invitations.create`: POST /api/v1/invitations. Audience: business. Scopes: invitations:write.
       # @param campaign_id (required)
       # @param target (required)
-      # @param message (optional)
+      # @param message (optional) A personal note in the invitation. {name}, {username}, {campaign} and {brand} are filled in for each creator
+      # @param follow_up_days (optional) Send the invitation again this many days after it was created while it is unanswered, like [3, 7]; ascending, three at most
       # @param expires_at (optional)
       # @return [Envelope[Array[Models::Invitation]]]
       def create(**params) = @client.request("invitations.create", params)
@@ -568,6 +570,18 @@ module Clickambassador
       # @param comments (optional)
       # @return [Models::ContentDraft]
       def reject(**params) = @client.request("drafts.reject", params)
+
+      # Give several drafts the same answer
+      #
+      # Approves, sends back or rejects up to 100 pending drafts of the organization in one call, with one note for all (required unless approving). Each draft is answered by itself: `results` says which went through and why another did not (already answered, the revision limit); an id that is not one of the organization's drafts fails the whole call with 404. Approving pays a campaign's sample fee where one is set.
+      #
+      # Operation `drafts.bulk_review`: POST /api/v1/drafts/bulk-review. Audience: business. Scopes: publications:write.
+      # @param note (optional) What the creator reads
+      # @param comments (optional)
+      # @param draft_ids (required)
+      # @param decision (required)
+      # @return [Models::DraftsBulkReviewResult]
+      def bulk_review(**params) = @client.request("drafts.bulk_review", params)
     end
 
     # `client.publications.metrics`
@@ -585,15 +599,18 @@ module Clickambassador
 
     # `client.publications`
     class Publications < Resource
-      # List the publications submitted to a clipping campaign
+      # List the clips creators posted: one campaign's, or the organization's whole library
       #
-      # Every clip creators submitted to one clipping campaign, with its views, what it has earned and who posted it. Filter by status: `submitted` and `pending_verification` are waiting for review. Reads only.
+      # With `campaignId`: every clip submitted to that clipping campaign, oldest first, with its views, what it has earned and who posted it. Without it: the organization's clip library across all campaigns, newest first, or most viewed first with `sort=views`. Filter by status (`submitted` and `pending_verification` are waiting for review), platform and `minViews`. Reads only.
       #
       # Operation `publications.list`: GET /api/v1/publications. Audience: business. Scopes: publications:read.
       # @param limit (optional)
       # @param offset (optional)
-      # @param campaign_id (required)
+      # @param campaign_id (optional) One campaign; the whole organization when absent
       # @param status (optional)
+      # @param platform (optional)
+      # @param min_views (optional)
+      # @param sort (optional) Library only; newest when absent
       # @return [Page[Models::PublicationWithCreator]]
       def list(**params) = @client.request("publications.list", params)
 
@@ -638,7 +655,7 @@ module Clickambassador
     class Conversions < Resource
       # Referral results of an ambassador campaign, per ambassador
       #
-      # Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.
+      # Clicks, conversions, revenue and commission for one ambassador campaign: campaign totals (with what a sign-up and a paying customer cost in commission) plus one row per ambassador with their referral link and code. A null count means the program's platform does not report it. Reads only.
       #
       # Operation `conversions.list`: GET /api/v1/conversions. Audience: business. Scopes: conversions:read.
       # @param limit (optional)
@@ -693,6 +710,17 @@ module Clickambassador
       # @param offset (optional)
       # @return [Page[Models::CampaignFinancials]]
       def list(**params) = @client.request("payouts.list", params)
+    end
+
+    # `client.invoices`
+    class Invoices < Resource
+      # The organization's invoices and its credit
+      #
+      # For campaigns on invoiced funding (`config.funding.mode` postpaid): `credit` is the limit Click Ambassador gave the organization, what its invoiced campaigns use of it and what is free for a new budget; `overdue` true blocks publishing and budget raises. `invoices` are the monthly bills, newest first, each with its spend per campaign (`lines`), due date and, when it can be paid online, `payUrl`. An invoice past its due date pauses the running invoiced campaigns. Reads only.
+      #
+      # Operation `invoices.list`: GET /api/v1/invoices. Audience: business. Scopes: finance:read.
+      # @return [Models::Invoices]
+      def list(**params) = @client.request("invoices.list", params)
     end
 
     # `client.disputes`
@@ -819,6 +847,8 @@ module Clickambassador
       # @param max_followers (optional)
       # @param verified_followers_only (optional)
       # @param country (optional)
+      # @param audience_country (optional) Creators who say part of their audience is in this country (self-reported)
+      # @param min_audience_percent (optional) With audienceCountry: at least this percent there; 1 when absent
       # @param language (optional)
       # @param verified (optional)
       # @param min_verified_views (optional)
@@ -1023,6 +1053,19 @@ module Clickambassador
       def delete(**params) = @client.request("rules.delete", params)
     end
 
+    # `client.webhooks.deliveries`
+    class WebhooksDeliveries < Resource
+      # What was sent to a webhook address and what came back
+      #
+      # The last deliveries to the address, newest first: the event, how many attempts it took, the last HTTP status or error, and when it was delivered (null: not yet, it is being retried or was given up). Kept 30 days. Reads only.
+      #
+      # Operation `webhooks.deliveries.list`: GET /api/v1/webhooks/{id}/deliveries. Audience: business. Scopes: organization:read.
+      # @param id (required) the {id} of the path
+      # @param limit (optional) 50 when absent
+      # @return [Array[Models::WebhookDelivery]]
+      def list(**params) = @client.request("webhooks.deliveries.list", params)
+    end
+
     # `client.webhooks`
     class Webhooks < Resource
       # The addresses the organization's events are sent to
@@ -1043,6 +1086,18 @@ module Clickambassador
       # @return [Models::WebhookWithSecret]
       def create(**params) = @client.request("webhooks.create", params)
 
+      # Change, pause or resume a webhook address
+      #
+      # Another https address, other event types (an empty list means all), or `enabled`: false pauses the address, true resumes it and starts its failure count again. An address is paused by itself after 25 failed attempts in a row (`disabledAt`, `disabledReason`); events that happened while it was paused are not sent later.
+      #
+      # Operation `webhooks.update`: PATCH /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write.
+      # @param id (required) the {id} of the path
+      # @param url (optional)
+      # @param events (optional)
+      # @param enabled (optional)
+      # @return [Models::WebhooksUpdateResult]
+      def update(**params) = @client.request("webhooks.update", params)
+
       # Stop sending events to an address
       #
       # Removes the address; events already queued for it are dropped. 404 when it is not the organization's.
@@ -1051,6 +1106,117 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @return [Models::WebhooksDeleteResult]
       def delete(**params) = @client.request("webhooks.delete", params)
+
+      # Replace a webhook address's signing secret
+      #
+      # The answer carries the new secret, once. The old one stops verifying immediately, so update the receiver straight away.
+      #
+      # Operation `webhooks.rotate_secret`: POST /api/v1/webhooks/{id}/rotate-secret. Audience: business. Scopes: organization:write.
+      # @param id (required) the {id} of the path
+      # @return [Models::WebhookWithSecret]
+      def rotate_secret(**params) = @client.request("webhooks.rotate_secret", params)
+
+      # Send a test event to a webhook address
+      #
+      # Posts `{id, type: "webhook.test", data}` to the address now, signed like every delivery, and answers with what came back: `ok` (a 2xx status), `status`, or `error` when the address did not answer. Works on a paused address too; it is not counted as a delivery or a failure.
+      #
+      # Operation `webhooks.test`: POST /api/v1/webhooks/{id}/test. Audience: business. Scopes: organization:write.
+      # @param id (required) the {id} of the path
+      # @return [Models::WebhooksTestResult]
+      def test(**params) = @client.request("webhooks.test", params)
+
+      def deliveries = @deliveries ||= WebhooksDeliveries.new(@client)
+    end
+
+    # `client.sandbox.creators`
+    class SandboxCreators < Resource
+      # The sandbox organization's test creators
+      #
+      # Test creators with their account on each platform. Empty outside a sandbox organization. Reads only.
+      #
+      # Operation `sandbox.creators.list`: GET /api/v1/sandbox/creators. Audience: business. Scopes: campaigns:read.
+      # @return [Array[Models::TestCreator]]
+      def list(**params) = @client.request("sandbox.creators.list", params)
+
+      # Make a test creator
+      #
+      # Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. A creator that exists only in this sandbox: no login, hidden from every directory and search, never paid. It has a verified account on each platform asked for (all five when `accounts` is absent), so eligibility rules about platforms, followers and country can be tried from both sides. 50 at most.
+      #
+      # Operation `sandbox.creators.create`: POST /api/v1/sandbox/creators. Audience: business. Scopes: campaigns:write.
+      # @param display_name (optional)
+      # @param country (optional) ISO 3166-1 alpha-2, US when absent; decides cpmCentsByCountry and country eligibility
+      # @param accounts (optional)
+      # @return [Models::TestCreator]
+      def create(**params) = @client.request("sandbox.creators.create", params)
+    end
+
+    # `client.sandbox.drafts`
+    class SandboxDrafts < Resource
+      # A test creator sends a draft for approval
+      #
+      # Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.drafts.submit does for a real creator, in a campaign whose `approval.content` is first_post or every_post. The draft is checked against the brief and waits in drafts.list for drafts.approve, drafts.request_changes or drafts.reject.
+      #
+      # Operation `sandbox.drafts.submit`: POST /api/v1/sandbox/drafts. Audience: business. Scopes: campaigns:write.
+      # @param campaign_id (required)
+      # @param creator_id (required)
+      # @param platform (required)
+      # @param url (required) Any address: nothing is fetched
+      # @param caption (optional)
+      # @param hashtags (optional)
+      # @param note (optional)
+      # @param duration_seconds (optional)
+      # @param width (optional)
+      # @param height (optional)
+      # @return [Models::ContentDraft]
+      def submit(**params) = @client.request("sandbox.drafts.submit", params)
+    end
+
+    # `client.sandbox.publications`
+    class SandboxPublications < Resource
+      # A test creator posts a clip with a number of views
+      #
+      # Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.publications.submit does for a real creator, with a made-up address on the platform, followed by a view count as the platform would report it: the clip is verified and its earnings are computed from the campaign's terms (rates, thresholds, caps, limits, budget), in test money. Where the campaign asks for an approved draft, pass its `draftId`. Change the views later with sandbox.publications.set_views.
+      #
+      # Operation `sandbox.publications.submit`: POST /api/v1/sandbox/publications. Audience: business. Scopes: campaigns:write.
+      # @param campaign_id (required)
+      # @param creator_id (required)
+      # @param platform (required)
+      # @param views (optional) 0 when absent
+      # @param draft_id (optional) The approved draft this clip was made from; when absent, the creator's newest approved draft without a post is used
+      # @return [Models::Publication]
+      def submit(**params) = @client.request("sandbox.publications.submit", params)
+
+      # Set what the platform reports for a sandbox clip
+      #
+      # Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. The clip's total views as of now, settled as a real metrics sync is: more views earn more, within the campaign's terms. `removed: true` takes the post down, which withdraws its earnings when the campaign's `keepUpDays` has not passed.
+      #
+      # Operation `sandbox.publications.set_views`: POST /api/v1/sandbox/publications/{id}/views. Audience: business. Scopes: campaigns:write.
+      # @param id (required) the {id} of the path
+      # @param views (required)
+      # @param removed (optional)
+      # @return [Models::Publication]
+      def set_views(**params) = @client.request("sandbox.publications.set_views", params)
+    end
+
+    # `client.sandbox`
+    class Sandbox < Resource
+      # A test creator joins a campaign
+      #
+      # Sandbox organizations only (organizations.create with `sandbox: true`); 403 elsewhere. What creator.campaigns.join does for a real creator: joins an open campaign, applies to one that takes applications (answer it with participations.approve), or accepts the invitation you sent it (invitations.create with its id) on an invite-only one. Eligibility is enforced. In an ambassador campaign the participation carries the creator's `referralCode` and `referralUrl`: report customers for it with conversions.report.
+      #
+      # Operation `sandbox.join`: POST /api/v1/sandbox/join. Audience: business. Scopes: campaigns:write.
+      # @param campaign_id (required)
+      # @param creator_id (required) A test creator (sandbox.creators.list)
+      # @param application_note (optional)
+      # @param answers (optional) Answers to the campaign's application questions, by question id
+      # @return [Models::Participation]
+      def join(**params) = @client.request("sandbox.join", params)
+
+      def creators = @creators ||= SandboxCreators.new(@client)
+
+      def drafts = @drafts ||= SandboxDrafts.new(@client)
+
+      def publications = @publications ||= SandboxPublications.new(@client)
     end
 
     # `client.assets`
@@ -1629,6 +1795,7 @@ module Clickambassador
       # @param headline (optional)
       # @param location (optional)
       # @param audience_notes (optional)
+      # @param audience (optional) Figures from your own platform analytics. Shown as self-reported, in the Audience section of your profile, and businesses can search by audience country
       # @param availability (optional)
       # @param links (optional)
       # @param sections (optional)
@@ -2000,6 +2167,9 @@ module Clickambassador
       # @param caption (optional) The caption planned for the post
       # @param hashtags (optional)
       # @param note (optional) Anything the reviewer should know
+      # @param duration_seconds (optional) Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds
+      # @param width (optional) Frame width in pixels; with height, needed when the brief sets aspectRatio
+      # @param height (optional)
       # @param campaign_id (required)
       # @param platform (required) Where it will be posted
       # @return [Models::CreatorDraft]
@@ -2024,6 +2194,9 @@ module Clickambassador
       # @param caption (optional) The caption planned for the post
       # @param hashtags (optional)
       # @param note (optional) Anything the reviewer should know
+      # @param duration_seconds (optional) Length of the video in seconds; needed when the brief sets minSeconds or maxSeconds
+      # @param width (optional) Frame width in pixels; with height, needed when the brief sets aspectRatio
+      # @param height (optional)
       # @return [Models::CreatorDraft]
       def revise(**params) = @client.request("creator.drafts.revise", params)
     end
@@ -2745,6 +2918,8 @@ module Clickambassador
 
       def payouts = @payouts ||= Payouts.new(self)
 
+      def invoices = @invoices ||= Invoices.new(self)
+
       def disputes = @disputes ||= Disputes.new(self)
 
       def analytics = @analytics ||= Analytics.new(self)
@@ -2760,6 +2935,8 @@ module Clickambassador
       def rules = @rules ||= Rules.new(self)
 
       def webhooks = @webhooks ||= Webhooks.new(self)
+
+      def sandbox = @sandbox ||= Sandbox.new(self)
 
       def assets = @assets ||= Assets.new(self)
 

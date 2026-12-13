@@ -18,6 +18,8 @@ module Clickambassador
       def country: () -> String?
       def contact_email: () -> String?
       def platform_fee_bps: () -> Integer?
+      def credit_limit_cents: () -> Integer
+      def sandbox: () -> bool
       def verified_at: () -> String?
       def suspended_at: () -> String?
       def created_at: () -> String
@@ -161,6 +163,7 @@ module Clickambassador
       def name: () -> String
       def description: () -> String?
       def status: () -> ("draft" | "pending_review" | "scheduled" | "active" | "paused" | "budget_exhausted" | "completed" | "cancelled" | "archived")
+      def sandbox: () -> bool
       def access_mode: () -> ("public" | "application" | "invite_only")
       def starts_at: () -> String?
       def ends_at: () -> String?
@@ -310,6 +313,7 @@ module Clickambassador
       def rounds: () -> Array[Models::ContentDraftRoundsItem]
       def checks: () -> Array[Models::ContentDraftChecksItem]
       def publication_id: () -> String?
+      def post_match: () -> Models::ContentDraftPostMatch?
       def submitted_at: () -> String
       def decided_at: () -> String?
       def created_at: () -> String
@@ -323,6 +327,12 @@ module Clickambassador
       def ok: () -> bool
     end
 
+    class ContentDraftPostMatch < Model
+      def checked_at: () -> String
+      def ok: () -> bool
+      def problems: () -> Array[String]
+    end
+
     class ContentDraftRoundsItem < Model
       def version: () -> Integer
       def url: () -> String
@@ -330,6 +340,9 @@ module Clickambassador
       def hashtags: () -> Array[String]
       def note: () -> String?
       def submitted_at: () -> String
+      def duration_seconds: () -> (Integer | Float)?
+      def width: () -> Integer?
+      def height: () -> Integer?
       def decision: () -> ("approve" | "request_changes" | "reject")?
       def feedback: () -> String?
       def comments: () -> Array[Models::ContentDraftRoundsItemCommentsItem]?
@@ -499,6 +512,9 @@ module Clickambassador
       def prohibited_claims: () -> Array[String]
       def angles: () -> Array[String]
       def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
       def disclosure: () -> String?
@@ -651,6 +667,7 @@ module Clickambassador
       def rounds: () -> Array[Models::CreatorDraftRoundsItem]
       def checks: () -> Array[Models::CreatorDraftChecksItem]
       def publication_id: () -> String?
+      def post_match: () -> Models::CreatorDraftPostMatch?
       def submitted_at: () -> String
       def decided_at: () -> String?
       def created_at: () -> String
@@ -664,6 +681,12 @@ module Clickambassador
       def ok: () -> bool
     end
 
+    class CreatorDraftPostMatch < Model
+      def checked_at: () -> String
+      def ok: () -> bool
+      def problems: () -> Array[String]
+    end
+
     class CreatorDraftRoundsItem < Model
       def version: () -> Integer
       def url: () -> String
@@ -671,6 +694,9 @@ module Clickambassador
       def hashtags: () -> Array[String]
       def note: () -> String?
       def submitted_at: () -> String
+      def duration_seconds: () -> (Integer | Float)?
+      def width: () -> Integer?
+      def height: () -> Integer?
       def decision: () -> ("approve" | "request_changes" | "reject")?
       def feedback: () -> String?
       def comments: () -> Array[Models::CreatorDraftRoundsItemCommentsItem]?
@@ -715,6 +741,9 @@ module Clickambassador
       def prohibited_claims: () -> Array[String]
       def angles: () -> Array[String]
       def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
       def disclosure: () -> String?
@@ -1055,6 +1084,7 @@ module Clickambassador
       def preferred_platforms: () -> Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")]
       def creator_types: () -> Array[String]
       def audience_notes: () -> String?
+      def audience: () -> Models::CreatorProfileAudience?
       def availability: () -> ("open" | "limited" | "unavailable")
       def links: () -> Array[Models::CreatorProfileLinksItem]
       def sections: () -> Models::CreatorProfileSections
@@ -1064,6 +1094,12 @@ module Clickambassador
       def suspended_at: () -> String?
       def created_at: () -> String
       def social_accounts: () -> Array[Models::CreatorSocialAccount]
+    end
+
+    class CreatorProfileAudience < Model
+      def countries: () -> Hash[String, untyped]?
+      def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
+      def female_percent: () -> Integer?
     end
 
     class CreatorProfileLinksItem < Model
@@ -1393,9 +1429,16 @@ module Clickambassador
       def languages: () -> Array[String]
       def categories: () -> Array[String]
       def creator_types: () -> Array[String]
+      def audience: () -> Models::CreatorSearchResultAudience?
       def social_accounts: () -> Array[Models::SocialAccount]
       def verified_views: () -> Integer
       def pipeline_status: () -> ("prospect" | "contacted" | "interested" | "invitation_sent" | "registered" | "application_received" | "approved" | "active" | "inactive")?
+    end
+
+    class CreatorSearchResultAudience < Model
+      def countries: () -> Hash[String, untyped]?
+      def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
+      def female_percent: () -> Integer?
     end
 
     class CreatorSentMessage < Model
@@ -1507,6 +1550,16 @@ module Clickambassador
       def resolved_at: () -> String?
     end
 
+    class DraftsBulkReviewResult < Model
+      def results: () -> Array[Models::DraftsBulkReviewResultResultsItem]
+    end
+
+    class DraftsBulkReviewResultResultsItem < Model
+      def id: () -> String
+      def ok: () -> bool
+      def error: () -> String?
+    end
+
     class FavoritesAddResult < Model
       def saved: () -> bool
     end
@@ -1527,10 +1580,46 @@ module Clickambassador
       def creator_id: () -> String?
       def email: () -> String?
       def message: () -> String?
+      def follow_up_days: () -> Array[Integer]
+      def follow_ups_sent: () -> Integer
       def status: () -> ("pending" | "accepted" | "revoked" | "expired")
       def expires_at: () -> String?
       def created_by: () -> String?
       def created_at: () -> String
+    end
+
+    class Invoice < Model
+      def id: () -> String
+      def org_id: () -> String
+      def period: () -> String
+      def amount_cents: () -> Integer
+      def currency: () -> String
+      def lines: () -> Array[Models::InvoiceLinesItem]
+      def status: () -> ("open" | "paid" | "void")
+      def provider: () -> String
+      def external_id: () -> String?
+      def pay_url: () -> String?
+      def due_at: () -> String
+      def paid_at: () -> String?
+      def created_at: () -> String
+    end
+
+    class InvoiceLinesItem < Model
+      def campaign_id: () -> String
+      def name: () -> String
+      def cents: () -> Integer
+    end
+
+    class Invoices < Model
+      def credit: () -> Models::InvoicesCredit
+      def invoices: () -> Array[Models::Invoice]
+    end
+
+    class InvoicesCredit < Model
+      def limit_cents: () -> Integer
+      def used_cents: () -> Integer
+      def available_cents: () -> Integer
+      def overdue: () -> bool
     end
 
     class LedgerEntry < Model
@@ -1742,6 +1831,8 @@ module Clickambassador
       def country: () -> String?
       def contact_email: () -> String?
       def platform_fee_bps: () -> Integer?
+      def credit_limit_cents: () -> Integer
+      def sandbox: () -> bool
       def verified_at: () -> String?
       def suspended_at: () -> String?
       def created_at: () -> String
@@ -1932,6 +2023,9 @@ module Clickambassador
       def prohibited_claims: () -> Array[String]
       def angles: () -> Array[String]
       def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
       def disclosure: () -> String?
@@ -2072,10 +2166,17 @@ module Clickambassador
       def rating: () -> Models::CreatorRating?
       def sections: () -> Array[("about" | "packages" | "portfolio" | "accounts" | "audience" | "reviews" | "links")]
       def audience_notes: () -> String?
+      def audience: () -> Models::PublicCreatorAudience?
       def links: () -> Array[Models::PublicCreatorLinksItem]
       def portfolio: () -> Array[Models::PublicCreatorPortfolioItem]
       def packages: () -> Array[Models::PublicPackageSummary]
       def reviews: () -> Array[Models::PublicReview]
+    end
+
+    class PublicCreatorAudience < Model
+      def countries: () -> Hash[String, untyped]?
+      def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
+      def female_percent: () -> Integer?
     end
 
     class PublicCreatorCard < Model
@@ -2250,6 +2351,7 @@ module Clickambassador
       def creator_name: () -> String
       def creator_username: () -> String
       def account_handle: () -> String?
+      def campaign_name: () -> String?
     end
 
     class PublicationsMetricsRecordResult < Model
@@ -2371,6 +2473,22 @@ module Clickambassador
       def tax_form_submitted_at: () -> String
     end
 
+    class TestCreator < Model
+      def id: () -> String
+      def username: () -> String
+      def display_name: () -> String
+      def country: () -> String?
+      def created_at: () -> String
+      def accounts: () -> Array[Models::TestCreatorAccountsItem]
+    end
+
+    class TestCreatorAccountsItem < Model
+      def id: () -> String
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def handle: () -> String
+      def followers: () -> Integer?
+    end
+
     class Thread < Model
       def conversation: () -> Models::ThreadConversation
       def side: () -> ("creator" | "business")
@@ -2422,11 +2540,26 @@ module Clickambassador
       def secret: () -> String
     end
 
+    class WebhookDelivery < Model
+      def id: () -> String
+      def endpoint_id: () -> String
+      def event_id: () -> String
+      def event_type: () -> String
+      def attempts: () -> Integer
+      def status: () -> Integer?
+      def error: () -> String?
+      def delivered_at: () -> String?
+      def created_at: () -> String
+    end
+
     class WebhookWithSecret < Model
       def id: () -> String
       def org_id: () -> String
       def url: () -> String
       def events: () -> Array[String]
+      def failures: () -> Integer
+      def disabled_at: () -> String?
+      def disabled_reason: () -> String?
       def created_at: () -> String
       def secret: () -> String
     end
@@ -2440,6 +2573,26 @@ module Clickambassador
       def org_id: () -> String
       def url: () -> String
       def events: () -> Array[String]
+      def failures: () -> Integer
+      def disabled_at: () -> String?
+      def disabled_reason: () -> String?
+      def created_at: () -> String
+    end
+
+    class WebhooksTestResult < Model
+      def ok: () -> bool
+      def status: () -> Integer?
+      def error: () -> String?
+    end
+
+    class WebhooksUpdateResult < Model
+      def id: () -> String
+      def org_id: () -> String
+      def url: () -> String
+      def events: () -> Array[String]
+      def failures: () -> Integer
+      def disabled_at: () -> String?
+      def disabled_reason: () -> String?
       def created_at: () -> String
     end
   end

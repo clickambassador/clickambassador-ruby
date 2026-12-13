@@ -20,6 +20,8 @@ module Clickambassador
       field :country, "country"
       field :contact_email, "contactEmail"
       field :platform_fee_bps, "platformFeeBps"
+      field :credit_limit_cents, "creditLimitCents"
+      field :sandbox, "sandbox"
       field :verified_at, "verifiedAt"
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
@@ -183,6 +185,7 @@ module Clickambassador
       field :name, "name"
       field :description, "description"
       field :status, "status"
+      field :sandbox, "sandbox"
       field :access_mode, "accessMode"
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
@@ -362,9 +365,11 @@ module Clickambassador
       field :status, "status"
       # Every version the creator sent with the answer it got, oldest first; the last is the current one
       field :rounds, "rounds", ["ContentDraftRoundsItem"]
-      # The current caption and hashtags against the brief: mentions, hashtags, disclosure, prohibited claims
+      # The current version against the brief: mentions, hashtags, disclosure, prohibited claims (word for word, and by meaning where a reader is configured), length and frame
       field :checks, "checks", ["ContentDraftChecksItem"]
       field :publication_id, "publicationId"
+      # The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile
+      field :post_match, "postMatch", "ContentDraftPostMatch"
       field :submitted_at, "submittedAt"
       field :decided_at, "decidedAt"
       field :created_at, "createdAt"
@@ -378,6 +383,12 @@ module Clickambassador
       field :ok, "ok"
     end
 
+    class ContentDraftPostMatch < Model
+      field :checked_at, "checkedAt"
+      field :ok, "ok"
+      field :problems, "problems"
+    end
+
     class ContentDraftRoundsItem < Model
       field :version, "version"
       field :url, "url"
@@ -385,6 +396,10 @@ module Clickambassador
       field :hashtags, "hashtags"
       field :note, "note"
       field :submitted_at, "submittedAt"
+      # Length of the video, as the upload stated it
+      field :duration_seconds, "durationSeconds"
+      field :width, "width"
+      field :height, "height"
       field :decision, "decision"
       field :feedback, "feedback"
       field :comments, "comments", ["ContentDraftRoundsItemCommentsItem"]
@@ -583,6 +598,12 @@ module Clickambassador
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
       # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
       # A note per platform, keyed by platform name
@@ -746,9 +767,11 @@ module Clickambassador
       field :status, "status"
       # Every version sent with the answer it got, oldest first; the last is the current one
       field :rounds, "rounds", ["CreatorDraftRoundsItem"]
-      # The current caption and hashtags against the brief; fix what is not ok before the reviewer has to ask
+      # The current version against the brief; fix what is not ok before the reviewer has to ask
       field :checks, "checks", ["CreatorDraftChecksItem"]
       field :publication_id, "publicationId"
+      # The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile
+      field :post_match, "postMatch", "CreatorDraftPostMatch"
       field :submitted_at, "submittedAt"
       field :decided_at, "decidedAt"
       field :created_at, "createdAt"
@@ -762,6 +785,12 @@ module Clickambassador
       field :ok, "ok"
     end
 
+    class CreatorDraftPostMatch < Model
+      field :checked_at, "checkedAt"
+      field :ok, "ok"
+      field :problems, "problems"
+    end
+
     class CreatorDraftRoundsItem < Model
       field :version, "version"
       field :url, "url"
@@ -769,6 +798,10 @@ module Clickambassador
       field :hashtags, "hashtags"
       field :note, "note"
       field :submitted_at, "submittedAt"
+      # Length of the video, as the upload stated it
+      field :duration_seconds, "durationSeconds"
+      field :width, "width"
+      field :height, "height"
       field :decision, "decision"
       # The reviewer's note
       field :feedback, "feedback"
@@ -825,6 +858,12 @@ module Clickambassador
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
       # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
       # A note per platform, keyed by platform name
@@ -1203,6 +1242,8 @@ module Clickambassador
       field :preferred_platforms, "preferredPlatforms"
       field :creator_types, "creatorTypes"
       field :audience_notes, "audienceNotes"
+      # Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it
+      field :audience, "audience", "CreatorProfileAudience"
       field :availability, "availability"
       field :links, "links", ["CreatorProfileLinksItem"]
       field :sections, "sections", "CreatorProfileSections"
@@ -1215,6 +1256,14 @@ module Clickambassador
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
       field :social_accounts, "socialAccounts", ["CreatorSocialAccount"]
+    end
+
+    class CreatorProfileAudience < Model
+      # Percent of the audience per country, five at most
+      field :countries, "countries"
+      # The largest age group
+      field :age_group, "ageGroup"
+      field :female_percent, "femalePercent"
     end
 
     class CreatorProfileLinksItem < Model
@@ -1589,9 +1638,19 @@ module Clickambassador
       field :languages, "languages"
       field :categories, "categories"
       field :creator_types, "creatorTypes"
+      # Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it
+      field :audience, "audience", "CreatorSearchResultAudience"
       field :social_accounts, "socialAccounts", ["SocialAccount"]
       field :verified_views, "verifiedViews"
       field :pipeline_status, "pipelineStatus"
+    end
+
+    class CreatorSearchResultAudience < Model
+      # Percent of the audience per country, five at most
+      field :countries, "countries"
+      # The largest age group
+      field :age_group, "ageGroup"
+      field :female_percent, "femalePercent"
     end
 
     class CreatorSentMessage < Model
@@ -1710,6 +1769,16 @@ module Clickambassador
       field :resolved_at, "resolvedAt"
     end
 
+    class DraftsBulkReviewResult < Model
+      field :results, "results", ["DraftsBulkReviewResultResultsItem"]
+    end
+
+    class DraftsBulkReviewResultResultsItem < Model
+      field :id, "id"
+      field :ok, "ok"
+      field :error, "error"
+    end
+
     class FavoritesAddResult < Model
       field :saved, "saved"
     end
@@ -1730,10 +1799,50 @@ module Clickambassador
       field :creator_id, "creatorId"
       field :email, "email"
       field :message, "message"
+      field :follow_up_days, "followUpDays"
+      field :follow_ups_sent, "followUpsSent"
       field :status, "status"
       field :expires_at, "expiresAt"
       field :created_by, "createdBy"
       field :created_at, "createdAt"
+    end
+
+    class Invoice < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :period, "period"
+      field :amount_cents, "amountCents"
+      field :currency, "currency"
+      field :lines, "lines", ["InvoiceLinesItem"]
+      field :status, "status"
+      field :provider, "provider"
+      field :external_id, "externalId"
+      field :pay_url, "payUrl"
+      field :due_at, "dueAt"
+      field :paid_at, "paidAt"
+      field :created_at, "createdAt"
+    end
+
+    class InvoiceLinesItem < Model
+      field :campaign_id, "campaignId"
+      field :name, "name"
+      # Negative when reversed earnings are credited back
+      field :cents, "cents"
+    end
+
+    class Invoices < Model
+      field :credit, "credit", "InvoicesCredit"
+      field :invoices, "invoices", ["Invoice"]
+    end
+
+    class InvoicesCredit < Model
+      # Integer cents
+      field :limit_cents, "limitCents"
+      # Integer cents
+      field :used_cents, "usedCents"
+      # Integer cents
+      field :available_cents, "availableCents"
+      field :overdue, "overdue"
     end
 
     class LedgerEntry < Model
@@ -1947,6 +2056,8 @@ module Clickambassador
       field :country, "country"
       field :contact_email, "contactEmail"
       field :platform_fee_bps, "platformFeeBps"
+      field :credit_limit_cents, "creditLimitCents"
+      field :sandbox, "sandbox"
       field :verified_at, "verifiedAt"
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
@@ -2158,6 +2269,12 @@ module Clickambassador
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
       # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
       # A note per platform, keyed by platform name
@@ -2310,10 +2427,20 @@ module Clickambassador
       # The sections the creator shows, in their order; a hidden section's data is empty
       field :sections, "sections"
       field :audience_notes, "audienceNotes"
+      # Who watches, as the creator states it from their own platform analytics. Self-reported: Click Ambassador has not checked it
+      field :audience, "audience", "PublicCreatorAudience"
       field :links, "links", ["PublicCreatorLinksItem"]
       field :portfolio, "portfolio", ["PublicCreatorPortfolioItem"]
       field :packages, "packages", ["PublicPackageSummary"]
       field :reviews, "reviews", ["PublicReview"]
+    end
+
+    class PublicCreatorAudience < Model
+      # Percent of the audience per country, five at most
+      field :countries, "countries"
+      # The largest age group
+      field :age_group, "ageGroup"
+      field :female_percent, "femalePercent"
     end
 
     class PublicCreatorCard < Model
@@ -2498,6 +2625,8 @@ module Clickambassador
       field :creator_name, "creatorName"
       field :creator_username, "creatorUsername"
       field :account_handle, "accountHandle"
+      # In the library listing
+      field :campaign_name, "campaignName"
     end
 
     class PublicationsMetricsRecordResult < Model
@@ -2625,6 +2754,23 @@ module Clickambassador
       field :tax_form_submitted_at, "taxFormSubmittedAt"
     end
 
+    class TestCreator < Model
+      field :id, "id"
+      field :username, "username"
+      field :display_name, "displayName"
+      field :country, "country"
+      field :created_at, "createdAt"
+      field :accounts, "accounts", ["TestCreatorAccountsItem"]
+    end
+
+    class TestCreatorAccountsItem < Model
+      # The socialAccountId of this creator on the platform
+      field :id, "id"
+      field :platform, "platform"
+      field :handle, "handle"
+      field :followers, "followers"
+    end
+
     class Thread < Model
       field :conversation, "conversation", "ThreadConversation"
       field :side, "side"
@@ -2678,11 +2824,27 @@ module Clickambassador
       field :secret, "secret"
     end
 
+    class WebhookDelivery < Model
+      field :id, "id"
+      field :endpoint_id, "endpointId"
+      field :event_id, "eventId"
+      field :event_type, "eventType"
+      field :attempts, "attempts"
+      field :status, "status"
+      field :error, "error"
+      field :delivered_at, "deliveredAt"
+      field :created_at, "createdAt"
+    end
+
     class WebhookWithSecret < Model
       field :id, "id"
       field :org_id, "orgId"
       field :url, "url"
       field :events, "events"
+      # Failed attempts in a row; 25 pause the address
+      field :failures, "failures"
+      field :disabled_at, "disabledAt"
+      field :disabled_reason, "disabledReason"
       field :created_at, "createdAt"
       # Signs every delivery. Shown only here
       field :secret, "secret"
@@ -2697,6 +2859,28 @@ module Clickambassador
       field :org_id, "orgId"
       field :url, "url"
       field :events, "events"
+      # Failed attempts in a row; 25 pause the address
+      field :failures, "failures"
+      field :disabled_at, "disabledAt"
+      field :disabled_reason, "disabledReason"
+      field :created_at, "createdAt"
+    end
+
+    class WebhooksTestResult < Model
+      field :ok, "ok"
+      field :status, "status"
+      field :error, "error"
+    end
+
+    class WebhooksUpdateResult < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :url, "url"
+      field :events, "events"
+      # Failed attempts in a row; 25 pause the address
+      field :failures, "failures"
+      field :disabled_at, "disabledAt"
+      field :disabled_reason, "disabledReason"
       field :created_at, "createdAt"
     end
   end
