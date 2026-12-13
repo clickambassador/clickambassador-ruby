@@ -4,6 +4,28 @@
 
 module Clickambassador
   module Models
+    class AccountOrganization < Model
+      field :id, "id"
+      field :kind, "kind"
+      field :name, "name"
+      field :slug, "slug"
+      field :website, "website"
+      field :industry, "industry"
+      field :description, "description"
+      field :logo_url, "logoUrl"
+      field :cover_url, "coverUrl"
+      field :tagline, "tagline"
+      field :accent_color, "accentColor"
+      field :featured_campaign_id, "featuredCampaignId"
+      field :country, "country"
+      field :contact_email, "contactEmail"
+      field :platform_fee_bps, "platformFeeBps"
+      field :verified_at, "verifiedAt"
+      field :suspended_at, "suspendedAt"
+      field :created_at, "createdAt"
+      field :role, "role"
+    end
+
     class AmbassadorPerformance < Model
       field :participation_id, "participationId"
       field :participation_status, "participationStatus"
@@ -839,6 +861,7 @@ module Clickambassador
       field :title, "title"
       field :body, "body"
       field :href, "href"
+      field :org_id, "orgId"
       field :read_at, "readAt"
       field :created_at, "createdAt"
     end
