@@ -8,7 +8,7 @@ module Clickambassador
 
     class Organizations < Resource
       def list: (?request_options: Clickambassador::request_options) -> Array[Models::AccountOrganization]
-      def create: (name: String, ?website: String, ?industry: String, ?description: String, ?logo_url: String, ?country: String, ?contact_email: String, ?brand_name: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::AccountOrganization
+      def create: (name: String, ?website: String, ?industry: String, ?description: String, ?logo_url: String, ?country: String, ?contact_email: String, ?brand_name: String, ?sandbox: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::AccountOrganization
     end
 
     class Tokens < Resource
@@ -92,7 +92,7 @@ module Clickambassador
 
     class Invitations < Resource
       def list: (?limit: Integer, ?offset: Integer, campaign_id: String, ?request_options: Clickambassador::request_options) -> Page[Models::Invitation]
-      def create: (campaign_id: String, target: untyped, ?message: String, ?expires_at: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Envelope[Array[Models::Invitation]]
+      def create: (campaign_id: String, target: untyped, ?message: String, ?follow_up_days: Array[Integer], ?expires_at: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Envelope[Array[Models::Invitation]]
       def revoke: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Invitation
       def resend: (id: String, ?expires_at: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Invitation
     end
@@ -103,6 +103,7 @@ module Clickambassador
       def approve: (id: String, ?note: String, ?comments: Array[Hash[Symbol | String, untyped]], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ContentDraft
       def request_changes: (id: String, ?note: String, ?comments: Array[Hash[Symbol | String, untyped]], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ContentDraft
       def reject: (id: String, ?note: String, ?comments: Array[Hash[Symbol | String, untyped]], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ContentDraft
+      def bulk_review: (?note: String, ?comments: Array[Hash[Symbol | String, untyped]], draft_ids: Array[String], decision: ("approve" | "request_changes" | "reject"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::DraftsBulkReviewResult
     end
 
     class PublicationsMetrics < Resource
@@ -110,7 +111,7 @@ module Clickambassador
     end
 
     class Publications < Resource
-      def list: (?limit: Integer, ?offset: Integer, campaign_id: String, ?status: ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable"), ?request_options: Clickambassador::request_options) -> Page[Models::PublicationWithCreator]
+      def list: (?limit: Integer, ?offset: Integer, ?campaign_id: String, ?status: ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable"), ?platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?min_views: Integer, ?sort: ("newest" | "views"), ?request_options: Clickambassador::request_options) -> Page[Models::PublicationWithCreator]
       def review: (id: String, decision: ("approve" | "reject" | "request_changes" | "flag"), ?note: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::PublicationDetail
       def metrics: () -> PublicationsMetrics
@@ -132,6 +133,10 @@ module Clickambassador
 
     class Payouts < Resource
       def list: (?limit: Integer, ?offset: Integer, ?request_options: Clickambassador::request_options) -> Page[Models::CampaignFinancials]
+    end
+
+    class Invoices < Resource
+      def list: (?request_options: Clickambassador::request_options) -> Models::Invoices
     end
 
     class Disputes < Resource
@@ -166,7 +171,7 @@ module Clickambassador
     end
 
     class Creators < Resource
-      def search: (?platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?username: String, ?category: String, ?min_followers: Integer, ?max_followers: Integer, ?verified_followers_only: bool, ?country: String, ?language: String, ?verified: bool, ?min_verified_views: Integer, ?min_completed_campaigns: Integer, ?page: Integer, ?page_size: Integer, ?request_options: Clickambassador::request_options) -> Page[Models::CreatorSearchResult]
+      def search: (?platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?username: String, ?category: String, ?min_followers: Integer, ?max_followers: Integer, ?verified_followers_only: bool, ?country: String, ?audience_country: String, ?min_audience_percent: Integer, ?language: String, ?verified: bool, ?min_verified_views: Integer, ?min_completed_campaigns: Integer, ?page: Integer, ?page_size: Integer, ?request_options: Clickambassador::request_options) -> Page[Models::CreatorSearchResult]
       def get: (creator_id: String, ?request_options: Clickambassador::request_options) -> Models::CreatorRecord
       def save: (creator_id: String, saved: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorsSaveResult
       def notes: () -> CreatorsNotes
@@ -206,10 +211,39 @@ module Clickambassador
       def delete: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::RulesDeleteResult
     end
 
+    class WebhooksDeliveries < Resource
+      def list: (id: String, ?limit: Integer, ?request_options: Clickambassador::request_options) -> Array[Models::WebhookDelivery]
+    end
+
     class Webhooks < Resource
       def list: (?request_options: Clickambassador::request_options) -> Array[Models::WebhooksListItem]
-      def create: (url: String, ?events: Array[("campaign.created" | "campaign.published" | "campaign.status_changed" | "campaign.budget_threshold" | "creator.invited" | "creator.applied" | "creator.approved" | "creator.rejected" | "participation.activated" | "participation.suspended" | "draft.submitted" | "draft.decided" | "publication.submitted" | "publication.verified" | "publication.rejected" | "publication.metrics.updated" | "referral.link.created" | "conversion.recorded" | "commission.approved" | "commission.reversed" | "earning.created" | "payout.requested" | "payout.completed" | "payout.failed" | "order.requested" | "order.accepted" | "order.declined" | "order.delivered" | "order.revision_requested" | "order.completed" | "order.cancelled" | "review.created" | "fraud.alert_opened" | "dispute.opened" | "dispute.resolved")], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhookWithSecret
+      def create: (url: String, ?events: Array[("campaign.created" | "campaign.published" | "campaign.status_changed" | "campaign.budget_threshold" | "campaign.topup_failed" | "invoice.issued" | "invoice.paid" | "invoice.overdue" | "creator.invited" | "creator.applied" | "creator.approved" | "creator.rejected" | "participation.activated" | "participation.suspended" | "draft.submitted" | "draft.decided" | "publication.submitted" | "publication.verified" | "publication.rejected" | "publication.metrics.updated" | "referral.link.created" | "conversion.recorded" | "commission.approved" | "commission.reversed" | "earning.created" | "payout.requested" | "payout.completed" | "payout.failed" | "order.requested" | "order.accepted" | "order.declined" | "order.delivered" | "order.revision_requested" | "order.completed" | "order.cancelled" | "review.created" | "fraud.alert_opened" | "dispute.opened" | "dispute.resolved")], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhookWithSecret
+      def update: (id: String, ?url: String, ?events: Array[("campaign.created" | "campaign.published" | "campaign.status_changed" | "campaign.budget_threshold" | "campaign.topup_failed" | "invoice.issued" | "invoice.paid" | "invoice.overdue" | "creator.invited" | "creator.applied" | "creator.approved" | "creator.rejected" | "participation.activated" | "participation.suspended" | "draft.submitted" | "draft.decided" | "publication.submitted" | "publication.verified" | "publication.rejected" | "publication.metrics.updated" | "referral.link.created" | "conversion.recorded" | "commission.approved" | "commission.reversed" | "earning.created" | "payout.requested" | "payout.completed" | "payout.failed" | "order.requested" | "order.accepted" | "order.declined" | "order.delivered" | "order.revision_requested" | "order.completed" | "order.cancelled" | "review.created" | "fraud.alert_opened" | "dispute.opened" | "dispute.resolved")], ?enabled: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhooksUpdateResult
       def delete: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhooksDeleteResult
+      def rotate_secret: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhookWithSecret
+      def test: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::WebhooksTestResult
+      def deliveries: () -> WebhooksDeliveries
+    end
+
+    class SandboxCreators < Resource
+      def list: (?request_options: Clickambassador::request_options) -> Array[Models::TestCreator]
+      def create: (?display_name: String, ?country: String, ?accounts: Array[Hash[Symbol | String, untyped]], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::TestCreator
+    end
+
+    class SandboxDrafts < Resource
+      def submit: (campaign_id: String, creator_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), url: String, ?caption: String, ?hashtags: Array[String], ?note: String, ?duration_seconds: (Integer | Float), ?width: Integer, ?height: Integer, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ContentDraft
+    end
+
+    class SandboxPublications < Resource
+      def submit: (campaign_id: String, creator_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?views: Integer, ?draft_id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
+      def set_views: (id: String, views: Integer, ?removed: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
+    end
+
+    class Sandbox < Resource
+      def join: (campaign_id: String, creator_id: String, ?application_note: String, ?answers: Hash[Symbol | String, untyped], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Participation
+      def creators: () -> SandboxCreators
+      def drafts: () -> SandboxDrafts
+      def publications: () -> SandboxPublications
     end
 
     class Assets < Resource
@@ -310,7 +344,7 @@ module Clickambassador
 
     class Profile < Resource
       def get: (?request_options: Clickambassador::request_options) -> Models::CreatorProfile
-      def update: (?username: String, ?display_name: String, ?bio: String?, ?avatar_url: String?, ?cover_url: String?, ?headline: String?, ?location: String?, ?audience_notes: String?, ?availability: ("open" | "limited" | "unavailable"), ?links: Array[Hash[Symbol | String, untyped]], ?sections: Hash[Symbol | String, untyped], ?featured_account_ids: Array[String], ?country: String?, ?languages: Array[String], ?categories: Array[String], ?preferred_platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?creator_types: Array[("clipper" | "influencer" | "affiliate" | "ambassador" | "ugc" | "publisher")], ?listed_publicly: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorProfile
+      def update: (?username: String, ?display_name: String, ?bio: String?, ?avatar_url: String?, ?cover_url: String?, ?headline: String?, ?location: String?, ?audience_notes: String?, ?audience: Hash[Symbol | String, untyped]?, ?availability: ("open" | "limited" | "unavailable"), ?links: Array[Hash[Symbol | String, untyped]], ?sections: Hash[Symbol | String, untyped], ?featured_account_ids: Array[String], ?country: String?, ?languages: Array[String], ?categories: Array[String], ?preferred_platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?creator_types: Array[("clipper" | "influencer" | "affiliate" | "ambassador" | "ugc" | "publisher")], ?listed_publicly: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorProfile
       def trust: () -> ProfileTrust
       def portfolio: () -> ProfilePortfolio
     end
@@ -392,9 +426,9 @@ module Clickambassador
 
     class CreatorDrafts < Resource
       def list: (?limit: Integer, ?offset: Integer, ?campaign_id: String, ?request_options: Clickambassador::request_options) -> Page[Models::CreatorDraft]
-      def submit: (url: String, ?caption: String, ?hashtags: Array[String], ?note: String, campaign_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorDraft
+      def submit: (url: String, ?caption: String, ?hashtags: Array[String], ?note: String, ?duration_seconds: (Integer | Float), ?width: Integer, ?height: Integer, campaign_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorDraft
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::CreatorDraft
-      def revise: (id: String, url: String, ?caption: String, ?hashtags: Array[String], ?note: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorDraft
+      def revise: (id: String, url: String, ?caption: String, ?hashtags: Array[String], ?note: String, ?duration_seconds: (Integer | Float), ?width: Integer, ?height: Integer, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorDraft
     end
 
     class CreatorUploads < Resource
@@ -589,6 +623,7 @@ module Clickambassador
       def conversions: () -> Conversions
       def earnings: () -> Earnings
       def payouts: () -> Payouts
+      def invoices: () -> Invoices
       def disputes: () -> Disputes
       def analytics: () -> Analytics
       def creators: () -> Creators
@@ -597,6 +632,7 @@ module Clickambassador
       def saved_searches: () -> SavedSearches
       def rules: () -> Rules
       def webhooks: () -> Webhooks
+      def sandbox: () -> Sandbox
       def assets: () -> Assets
       def conversations: () -> Conversations
       def messages: () -> Messages
