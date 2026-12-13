@@ -99,7 +99,7 @@ module Clickambassador
 
       # Set where an ambassador campaign's referral program lives
       #
-      # `managed`: Click Ambassador creates and runs the program. `referalli_connected`: a program the business already runs at Referalli; the credentials are tested with a live call first, stored encrypted and never returned. `external`: any other platform, described by its link template. A draft can take any source; after publication only the credentials of the same connected program can be replaced (send the same programId with new credentials). Free.
+      # `managed`: Click Ambassador creates and runs the program. `referalli_connected`: a program the business already runs at Referalli; the credentials are tested with a live call first, stored encrypted and never returned. `external`: any other platform, described by its link template. A draft can take any source; after publication only the credentials of the same connected program can be replaced (send the same programId with new credentials). A Referalli API key needs the scopes programs:read, partners:write, links:write, referrals:read and commissions:read, plus referrals:write and billing:write unless `reportsOwnConversions` is true; payouts:read and webhooks:write are optional (payout status, and updates pushed instead of polled). A refusal names every missing scope at once. Free.
       #
       # Operation `campaigns.program.connect`: PUT /api/v1/campaigns/{id}/program. Audience: business. Scopes: campaigns:write.
       # @param id (required) the {id} of the path
@@ -225,9 +225,9 @@ module Clickambassador
 
       # Create a draft campaign
       #
-      # Creates a draft clipping or ambassador campaign. Nothing is visible to creators and no money moves until the draft is funded and published with campaigns.publish. Fill the rest of the draft with campaigns.update.
+      # Creates a draft clipping or ambassador campaign. Nothing is visible to creators and no money moves until the draft is funded and published with campaigns.publish. Fill the rest of the draft with campaigns.update. A draft may be incomplete, but a value that could never publish (a rate of zero, an unknown commission model) is refused here. Use dry_run to check the input without creating anything.
       #
-      # Operation `campaigns.create`: POST /api/v1/campaigns. Audience: business. Scopes: campaigns:write.
+      # Operation `campaigns.create`: POST /api/v1/campaigns. Audience: business. Scopes: campaigns:write. Supports dry_run: true.
       # @param name (required)
       # @param description (optional)
       # @param brand_id (optional)
@@ -235,10 +235,10 @@ module Clickambassador
       # @param starts_at (optional)
       # @param ends_at (optional)
       # @param platforms (optional)
-      # @param industry (optional)
-      # @param eligibility (optional) Who may join: countries, platforms, minFollowers, categories, requireVerifiedAccount, requireApproval, autoApprove
-      # @param config (optional) Clipping: cpmCents, tiers, caps, bonuses, holdDays. Ambassador: destinationUrl, conversionEvent, model, product
-      # @param brief (optional) Creative brief: objective, messaging, requiredMentions, hashtags, prohibitedClaims, disclosure
+      # @param industry (optional) A category slug from public.categories.list, like `ecommerce`; other text is kept as written
+      # @param eligibility (optional) Who may join. Every field is optional; an empty object lets anyone in
+      # @param config (optional) Pay rules, by campaign type. Clipping: `cpmCents` is required to publish. Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%)
+      # @param brief (optional) The creative brief creators work from. Publishing needs `objective`
       # @param currency (optional)
       # @param budget_cents (optional) Integer cents
       # @param type (required)
@@ -268,10 +268,10 @@ module Clickambassador
       # @param starts_at (optional)
       # @param ends_at (optional)
       # @param platforms (optional)
-      # @param industry (optional)
-      # @param eligibility (optional) Who may join: countries, platforms, minFollowers, categories, requireVerifiedAccount, requireApproval, autoApprove
-      # @param config (optional) Clipping: cpmCents, tiers, caps, bonuses, holdDays. Ambassador: destinationUrl, conversionEvent, model, product
-      # @param brief (optional) Creative brief: objective, messaging, requiredMentions, hashtags, prohibitedClaims, disclosure
+      # @param industry (optional) A category slug from public.categories.list, like `ecommerce`; other text is kept as written
+      # @param eligibility (optional) Who may join. Every field is optional; an empty object lets anyone in
+      # @param config (optional) Pay rules, by campaign type. Clipping: `cpmCents` is required to publish. Ambassador: `destinationUrl`, `conversionEvent`, `model` and `product.name` are; its `program` is set with campaigns.program.connect, not here. Amounts are integer cents, rates basis points (2000 = 20%)
+      # @param brief (optional) The creative brief creators work from. Publishing needs `objective`
       # @param currency (optional)
       # @param budget_cents (optional) Integer cents
       # @return [Models::Campaign]
@@ -344,7 +344,7 @@ module Clickambassador
 
       # Return a finished campaign's unspent budget to the business
       #
-      # For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the original payment methods, newest payment first, and lowers the budget by the same amount. Answers refundedCents 0 when nothing is left. Money returns to the business, so nothing counts against the daily spending cap, but money:write is still required.
+      # For a completed or cancelled campaign: sends the money paid in and not earned by creators back to the original payment methods, newest payment first, and lowers the budget by the same amount. This also happens by itself once no earning of the campaign is still waiting out its hold, so calling it is only needed to get the money sooner. Answers refundedCents 0 when nothing is left. Money returns to the business, so nothing counts against the daily spending cap, but money:write is still required.
       #
       # Operation `campaigns.refund`: POST /api/v1/campaigns/{id}/refund. Audience: business. Scopes: finance:write, money:write. Moves money: counts against the token's daily spending cap.
       # @param id (required) the {id} of the path
@@ -511,6 +511,63 @@ module Clickambassador
       # @param expires_at (optional) A new expiry; absent keeps the module's default
       # @return [Models::Invitation]
       def resend(**params) = @client.request("invitations.resend", params)
+    end
+
+    # `client.drafts`
+    class Drafts < Resource
+      # The drafts creators sent for review before posting
+      #
+      # For a clipping campaign whose `config.approval.content` is `first_post` or `every_post`: what creators plan to post (video link, caption, hashtags), every earlier version, and the brief checks. Filter `status=pending` for the review queue, oldest first. Reads only.
+      #
+      # Operation `drafts.list`: GET /api/v1/drafts. Audience: business. Scopes: publications:read.
+      # @param limit (optional)
+      # @param offset (optional)
+      # @param campaign_id (required)
+      # @param status (optional)
+      # @return [Page[Models::ContentDraft]]
+      def list(**params) = @client.request("drafts.list", params)
+
+      # One draft with every version and answer
+      #
+      # The draft, its rounds and its brief checks. Reads only.
+      #
+      # Operation `drafts.get`: GET /api/v1/drafts/{id}. Audience: business. Scopes: publications:read.
+      # @param id (required) the {id} of the path
+      # @return [Models::ContentDraft]
+      def get(**params) = @client.request("drafts.get", params)
+
+      # Approve a draft for posting
+      #
+      # The creator may now post it and submit the publication with this draft's id; one approved draft backs one publication. Needs the member to review content; moves no money. A note is optional.
+      #
+      # Operation `drafts.approve`: POST /api/v1/drafts/{id}/approve. Audience: business. Scopes: publications:write.
+      # @param id (required) the {id} of the path
+      # @param note (optional) What the creator reads
+      # @param comments (optional)
+      # @return [Models::ContentDraft]
+      def approve(**params) = @client.request("drafts.approve", params)
+
+      # Ask the creator to change a draft
+      #
+      # Sends the draft back with a note or comments (optionally at a second of the video); the creator answers with a new version. Allowed `config.approval.maxRevisions` times per draft, then it must be approved or rejected (409).
+      #
+      # Operation `drafts.request_changes`: POST /api/v1/drafts/{id}/request-changes. Audience: business. Scopes: publications:write.
+      # @param id (required) the {id} of the path
+      # @param note (optional) What the creator reads
+      # @param comments (optional)
+      # @return [Models::ContentDraft]
+      def request_changes(**params) = @client.request("drafts.request_changes", params)
+
+      # Reject a draft
+      #
+      # Ends this draft with a reason the creator reads. The creator can send a different draft.
+      #
+      # Operation `drafts.reject`: POST /api/v1/drafts/{id}/reject. Audience: business. Scopes: publications:write.
+      # @param id (required) the {id} of the path
+      # @param note (optional) What the creator reads
+      # @param comments (optional)
+      # @return [Models::ContentDraft]
+      def reject(**params) = @client.request("drafts.reject", params)
     end
 
     # `client.publications.metrics`
@@ -966,6 +1023,36 @@ module Clickambassador
       def delete(**params) = @client.request("rules.delete", params)
     end
 
+    # `client.webhooks`
+    class Webhooks < Resource
+      # The addresses the organization's events are sent to
+      #
+      # Every webhook address with the event types it receives (an empty list means all). The signing secret is shown only when the address is created. Reads only.
+      #
+      # Operation `webhooks.list`: GET /api/v1/webhooks. Audience: business. Scopes: organization:read.
+      # @return [Array[Models::WebhooksListItem]]
+      def list(**params) = @client.request("webhooks.list", params)
+
+      # Send the organization's events to an address
+      #
+      # From now on every event of the organization's campaigns (or only the `events` listed) is sent as `POST` to the https address, as JSON `{id, type, data}`. Each request carries `Clickambassador-Signature: t=<unix seconds>,v1=<hex>`, where v1 is HMAC-SHA256 of `<t>.<raw body>` with the `secret` this call returns once: store it and check every request. Answer 2xx within 10 seconds; anything else is retried with growing delays up to 8 times, so the same `id` can arrive more than once. The address must be on the public internet. Ten addresses per organization.
+      #
+      # Operation `webhooks.create`: POST /api/v1/webhooks. Audience: business. Scopes: organization:write.
+      # @param url (required) An https address
+      # @param events (optional) Only these event types; all when absent
+      # @return [Models::WebhookWithSecret]
+      def create(**params) = @client.request("webhooks.create", params)
+
+      # Stop sending events to an address
+      #
+      # Removes the address; events already queued for it are dropped. 404 when it is not the organization's.
+      #
+      # Operation `webhooks.delete`: DELETE /api/v1/webhooks/{id}. Audience: business. Scopes: organization:write. Destructive.
+      # @param id (required) the {id} of the path
+      # @return [Models::WebhooksDeleteResult]
+      def delete(**params) = @client.request("webhooks.delete", params)
+    end
+
     # `client.assets`
     class Assets < Resource
       # The content library and campaign assets
@@ -982,17 +1069,27 @@ module Clickambassador
 
       # Add an asset by its address
       #
-      # Adds a file or a piece of copy to the library, or to one campaign when `campaignId` is given; creators with access see it at once. The asset is linked by URL. Free.
+      # Adds a file or a piece of copy to the library, or to one campaign when `campaignId` is given; creators with access see it at once. The asset is linked by URL; to store the file here first, see assets.upload_url. Free.
       #
       # Operation `assets.create`: POST /api/v1/assets. Audience: business. Scopes: content:write.
       # @param name (required)
       # @param kind (required)
-      # @param url (required) The file's address. Files are linked, not uploaded: host the file first (uploading through the dashboard is the only way to store one with Click Ambassador)
+      # @param url (required) The file's address: one you host, or the `url` assets.upload_url returned after you sent the file there
       # @param access (optional) `downloadable`: anyone who may see the campaign, and they may download it; `view_only`: the same people, without download; `participants_only`: accepted creators only
       # @param usage_notes (optional) How creators may use the asset
       # @param campaign_id (optional) The campaign the asset belongs to; null keeps it in the organization's library
       # @return [Models::Asset]
       def create(**params) = @client.request("assets.create", params)
+
+      # Get an address to upload a file to
+      #
+      # To store a file (a raw video, an image, a logo) with Click Ambassador: call this, send the file with `PUT uploadUrl` and exactly the returned `headers` within the hour, then call assets.create with the returned `url`. Nothing is listed for creators until assets.create. Answers `unsupported` on a server without file storage. Free.
+      #
+      # Operation `assets.upload_url`: POST /api/v1/assets/upload-url. Audience: business. Scopes: content:write.
+      # @param file_name (required) Like raw-cut-01.mp4; kept at the end of the stored name
+      # @param content_type (required) The file's media type, like video/mp4; the upload must send the same Content-Type
+      # @return [Models::AssetUpload]
+      def upload_url(**params) = @client.request("assets.upload_url", params)
 
       # Edit an asset
       #
@@ -1002,7 +1099,7 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @param name (optional)
       # @param kind (optional)
-      # @param url (optional) The file's address. Files are linked, not uploaded: host the file first (uploading through the dashboard is the only way to store one with Click Ambassador)
+      # @param url (optional) The file's address: one you host, or the `url` assets.upload_url returned after you sent the file there
       # @param access (optional) `downloadable`: anyone who may see the campaign, and they may download it; `view_only`: the same people, without download; `participants_only`: accepted creators only
       # @param usage_notes (optional) How creators may use the asset
       # @param campaign_id (optional) The campaign the asset belongs to; null keeps it in the organization's library
@@ -1881,6 +1978,69 @@ module Clickambassador
       def accept(**params) = @client.request("creator.invitations.accept", params)
     end
 
+    # `client.creator.drafts`
+    class CreatorDrafts < Resource
+      # The creator's drafts and what the business answered
+      #
+      # Drafts sent for approval before posting, newest first, with every version, the reviewer's notes and the brief checks. Filter by campaign. Reads only.
+      #
+      # Operation `creator.drafts.list`: GET /api/v1/creator/drafts. Audience: creator. Scopes: content:read.
+      # @param limit (optional)
+      # @param offset (optional)
+      # @param campaign_id (optional)
+      # @return [Page[Models::CreatorDraft]]
+      def list(**params) = @client.request("creator.drafts.list", params)
+
+      # Send a draft for approval before posting
+      #
+      # For a clipping campaign that approves content first (its config `approval.content` is `first_post` or `every_post`; 422 otherwise). The business approves it, asks for changes or rejects it; a campaign with a review deadline approves it by itself when the business does not answer in time. Once `status` is `approved`, post the clip and call creator.publications.submit with `draftId`.
+      #
+      # Operation `creator.drafts.submit`: POST /api/v1/creator/drafts. Audience: creator. Scopes: content:write.
+      # @param url (required) The video to review: an unlisted or private link, or the `url` creator.uploads.create returned
+      # @param caption (optional) The caption planned for the post
+      # @param hashtags (optional)
+      # @param note (optional) Anything the reviewer should know
+      # @param campaign_id (required)
+      # @param platform (required) Where it will be posted
+      # @return [Models::CreatorDraft]
+      def submit(**params) = @client.request("creator.drafts.submit", params)
+
+      # One draft with every version and answer
+      #
+      # The draft, its rounds and its brief checks. Reads only.
+      #
+      # Operation `creator.drafts.get`: GET /api/v1/creator/drafts/{id}. Audience: creator. Scopes: content:read.
+      # @param id (required) the {id} of the path
+      # @return [Models::CreatorDraft]
+      def get(**params) = @client.request("creator.drafts.get", params)
+
+      # Answer a change request with a new version
+      #
+      # Only for a draft whose `status` is `changes_requested` (409 otherwise): stores the new version next to the earlier ones and puts the draft back in the review queue.
+      #
+      # Operation `creator.drafts.revise`: POST /api/v1/creator/drafts/{id}/revise. Audience: creator. Scopes: content:write.
+      # @param id (required) the {id} of the path
+      # @param url (required) The video to review: an unlisted or private link, or the `url` creator.uploads.create returned
+      # @param caption (optional) The caption planned for the post
+      # @param hashtags (optional)
+      # @param note (optional) Anything the reviewer should know
+      # @return [Models::CreatorDraft]
+      def revise(**params) = @client.request("creator.drafts.revise", params)
+    end
+
+    # `client.creator.uploads`
+    class CreatorUploads < Resource
+      # Get an address to upload a file to
+      #
+      # For a draft video or an application sample: call this, send the file with `PUT uploadUrl` and exactly the returned `headers` within the hour, then use the returned `url` in creator.drafts.submit or as the answer to a file question. Answers `unsupported` on a server without file storage; use an unlisted link then.
+      #
+      # Operation `creator.uploads.create`: POST /api/v1/creator/uploads. Audience: creator. Scopes: content:write.
+      # @param file_name (required)
+      # @param content_type (required) Like video/mp4; the upload must send the same Content-Type
+      # @return [Models::CreatorUpload]
+      def create(**params) = @client.request("creator.uploads.create", params)
+    end
+
     # `client.creator.publications`
     class CreatorPublications < Resource
       # The creator's submitted publications with their views
@@ -1905,6 +2065,7 @@ module Clickambassador
       # @param url (required) The full link to the published clip
       # @param description (optional)
       # @param evidence_url (optional) A link that supports the submission, such as an analytics screenshot
+      # @param draft_id (optional) The approved draft this clip was made from. Required when the campaign approves every publication first, or the creator's first one (422 says so)
       # @return [Models::CreatorPublicationRow]
       def submit(**params) = @client.request("creator.publications.submit", params)
 
@@ -2300,6 +2461,10 @@ module Clickambassador
 
       def invitations = @invitations ||= CreatorInvitations.new(@client)
 
+      def drafts = @drafts ||= CreatorDrafts.new(@client)
+
+      def uploads = @uploads ||= CreatorUploads.new(@client)
+
       def publications = @publications ||= CreatorPublications.new(@client)
 
       def analytics = @analytics ||= CreatorAnalytics.new(@client)
@@ -2570,6 +2735,8 @@ module Clickambassador
 
       def invitations = @invitations ||= Invitations.new(self)
 
+      def drafts = @drafts ||= Drafts.new(self)
+
       def publications = @publications ||= Publications.new(self)
 
       def conversions = @conversions ||= Conversions.new(self)
@@ -2591,6 +2758,8 @@ module Clickambassador
       def saved_searches = @saved_searches ||= SavedSearches.new(self)
 
       def rules = @rules ||= Rules.new(self)
+
+      def webhooks = @webhooks ||= Webhooks.new(self)
 
       def assets = @assets ||= Assets.new(self)
 

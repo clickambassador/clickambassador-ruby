@@ -105,6 +105,13 @@ module Clickambassador
       def created_at: () -> String
     end
 
+    class AssetUpload < Model
+      def upload_url: () -> String
+      def headers: () -> Hash[String, untyped]
+      def url: () -> String
+      def expires_at: () -> String
+    end
+
     class AssetsDeleteResult < Model
       def deleted: () -> bool
     end
@@ -232,7 +239,7 @@ module Clickambassador
     class CampaignListingQuestionsItem < Model
       def id: () -> String
       def label: () -> String
-      def type: () -> ("short_text" | "long_text" | "single_choice" | "link")
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
       def options: () -> Array[String]
       def required: () -> bool
     end
@@ -291,6 +298,48 @@ module Clickambassador
 
     class CampaignsRefundResult < Model
       def refunded_cents: () -> Integer
+    end
+
+    class ContentDraft < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def status: () -> ("pending" | "changes_requested" | "approved" | "rejected")
+      def rounds: () -> Array[Models::ContentDraftRoundsItem]
+      def checks: () -> Array[Models::ContentDraftChecksItem]
+      def publication_id: () -> String?
+      def submitted_at: () -> String
+      def decided_at: () -> String?
+      def created_at: () -> String
+      def creator_name: () -> String
+      def creator_username: () -> String
+      def campaign_name: () -> String
+    end
+
+    class ContentDraftChecksItem < Model
+      def rule: () -> String
+      def ok: () -> bool
+    end
+
+    class ContentDraftRoundsItem < Model
+      def version: () -> Integer
+      def url: () -> String
+      def caption: () -> String?
+      def hashtags: () -> Array[String]
+      def note: () -> String?
+      def submitted_at: () -> String
+      def decision: () -> ("approve" | "request_changes" | "reject")?
+      def feedback: () -> String?
+      def comments: () -> Array[Models::ContentDraftRoundsItemCommentsItem]?
+      def decided_at: () -> String?
+      def by: () -> ("review" | "deadline")?
+    end
+
+    class ContentDraftRoundsItemCommentsItem < Model
+      def at_seconds: () -> (Integer | Float)?
+      def text: () -> String
     end
 
     class Conversation < Model
@@ -448,6 +497,7 @@ module Clickambassador
       def required_mentions: () -> Array[String]
       def hashtags: () -> Array[String]
       def prohibited_claims: () -> Array[String]
+      def angles: () -> Array[String]
       def length_guidance: () -> String?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
@@ -492,7 +542,7 @@ module Clickambassador
     class CreatorCampaignOfferPresentationQuestionsItem < Model
       def id: () -> String
       def label: () -> String
-      def type: () -> ("short_text" | "long_text" | "single_choice" | "link")
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
       def options: () -> Array[String]
       def required: () -> bool
     end
@@ -591,6 +641,48 @@ module Clickambassador
       def resolved_at: () -> String?
     end
 
+    class CreatorDraft < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def status: () -> ("pending" | "changes_requested" | "approved" | "rejected")
+      def rounds: () -> Array[Models::CreatorDraftRoundsItem]
+      def checks: () -> Array[Models::CreatorDraftChecksItem]
+      def publication_id: () -> String?
+      def submitted_at: () -> String
+      def decided_at: () -> String?
+      def created_at: () -> String
+      def creator_name: () -> String
+      def creator_username: () -> String
+      def campaign_name: () -> String
+    end
+
+    class CreatorDraftChecksItem < Model
+      def rule: () -> String
+      def ok: () -> bool
+    end
+
+    class CreatorDraftRoundsItem < Model
+      def version: () -> Integer
+      def url: () -> String
+      def caption: () -> String?
+      def hashtags: () -> Array[String]
+      def note: () -> String?
+      def submitted_at: () -> String
+      def decision: () -> ("approve" | "request_changes" | "reject")?
+      def feedback: () -> String?
+      def comments: () -> Array[Models::CreatorDraftRoundsItemCommentsItem]?
+      def decided_at: () -> String?
+      def by: () -> ("review" | "deadline")?
+    end
+
+    class CreatorDraftRoundsItemCommentsItem < Model
+      def at_seconds: () -> (Integer | Float)?
+      def text: () -> String
+    end
+
     class CreatorInvitationPreview < Model
       def status: () -> ("pending" | "accepted" | "revoked" | "expired")
       def message: () -> String?
@@ -621,6 +713,7 @@ module Clickambassador
       def required_mentions: () -> Array[String]
       def hashtags: () -> Array[String]
       def prohibited_claims: () -> Array[String]
+      def angles: () -> Array[String]
       def length_guidance: () -> String?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
@@ -1368,6 +1461,13 @@ module Clickambassador
       def followers: () -> Integer
     end
 
+    class CreatorUpload < Model
+      def upload_url: () -> String
+      def headers: () -> Hash[String, untyped]
+      def url: () -> String
+      def expires_at: () -> String
+    end
+
     class CreatorWrittenReview < Model
       def id: () -> String
       def rating: () -> Integer
@@ -1830,6 +1930,7 @@ module Clickambassador
       def required_mentions: () -> Array[String]
       def hashtags: () -> Array[String]
       def prohibited_claims: () -> Array[String]
+      def angles: () -> Array[String]
       def length_guidance: () -> String?
       def editing_requirements: () -> String?
       def platform_notes: () -> Hash[String, untyped]
@@ -1893,7 +1994,7 @@ module Clickambassador
     class PublicCampaignPresentationQuestionsItem < Model
       def id: () -> String
       def label: () -> String
-      def type: () -> ("short_text" | "long_text" | "single_choice" | "link")
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
       def options: () -> Array[String]
       def required: () -> bool
     end
@@ -2319,6 +2420,27 @@ module Clickambassador
     class TokensCreateResult < Model
       def token: () -> Models::ApiToken
       def secret: () -> String
+    end
+
+    class WebhookWithSecret < Model
+      def id: () -> String
+      def org_id: () -> String
+      def url: () -> String
+      def events: () -> Array[String]
+      def created_at: () -> String
+      def secret: () -> String
+    end
+
+    class WebhooksDeleteResult < Model
+      def deleted: () -> bool
+    end
+
+    class WebhooksListItem < Model
+      def id: () -> String
+      def org_id: () -> String
+      def url: () -> String
+      def events: () -> Array[String]
+      def created_at: () -> String
     end
   end
 end

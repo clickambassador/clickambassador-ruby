@@ -115,6 +115,17 @@ module Clickambassador
       field :created_at, "createdAt"
     end
 
+    class AssetUpload < Model
+      # PUT the file's bytes here
+      field :upload_url, "uploadUrl"
+      # Send these with the PUT
+      field :headers, "headers"
+      # Where the file is read once uploaded: the `url` for assets.create
+      field :url, "url"
+      # The upload address stops working then
+      field :expires_at, "expiresAt"
+    end
+
     class AssetsDeleteResult < Model
       field :deleted, "deleted"
     end
@@ -342,6 +353,52 @@ module Clickambassador
       field :refunded_cents, "refundedCents"
     end
 
+    class ContentDraft < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :platform, "platform"
+      field :status, "status"
+      # Every version the creator sent with the answer it got, oldest first; the last is the current one
+      field :rounds, "rounds", ["ContentDraftRoundsItem"]
+      # The current caption and hashtags against the brief: mentions, hashtags, disclosure, prohibited claims
+      field :checks, "checks", ["ContentDraftChecksItem"]
+      field :publication_id, "publicationId"
+      field :submitted_at, "submittedAt"
+      field :decided_at, "decidedAt"
+      field :created_at, "createdAt"
+      field :creator_name, "creatorName"
+      field :creator_username, "creatorUsername"
+      field :campaign_name, "campaignName"
+    end
+
+    class ContentDraftChecksItem < Model
+      field :rule, "rule"
+      field :ok, "ok"
+    end
+
+    class ContentDraftRoundsItem < Model
+      field :version, "version"
+      field :url, "url"
+      field :caption, "caption"
+      field :hashtags, "hashtags"
+      field :note, "note"
+      field :submitted_at, "submittedAt"
+      field :decision, "decision"
+      field :feedback, "feedback"
+      field :comments, "comments", ["ContentDraftRoundsItemCommentsItem"]
+      field :decided_at, "decidedAt"
+      # `deadline`: approved because the review deadline passed
+      field :by, "by"
+    end
+
+    class ContentDraftRoundsItemCommentsItem < Model
+      # Where in the video, in seconds
+      field :at_seconds, "atSeconds"
+      field :text, "text"
+    end
+
     class Conversation < Model
       field :id, "id"
       field :org_id, "orgId"
@@ -512,16 +569,29 @@ module Clickambassador
     end
 
     class CreatorCampaignOfferBrief < Model
+      # Required to publish. What the content should achieve
       field :objective, "objective"
+      # Key points to get across
       field :messaging, "messaging"
+      # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Hashtags every publication must carry
       field :hashtags, "hashtags"
+      # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators can pick from, like "before and after" or "day in the life"
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
       field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
       field :disclosure, "disclosure"
+      # How and when to post
       field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
       field :example_urls, "exampleUrls"
     end
 
@@ -667,6 +737,53 @@ module Clickambassador
       field :resolved_at, "resolvedAt"
     end
 
+    class CreatorDraft < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :platform, "platform"
+      field :status, "status"
+      # Every version sent with the answer it got, oldest first; the last is the current one
+      field :rounds, "rounds", ["CreatorDraftRoundsItem"]
+      # The current caption and hashtags against the brief; fix what is not ok before the reviewer has to ask
+      field :checks, "checks", ["CreatorDraftChecksItem"]
+      field :publication_id, "publicationId"
+      field :submitted_at, "submittedAt"
+      field :decided_at, "decidedAt"
+      field :created_at, "createdAt"
+      field :creator_name, "creatorName"
+      field :creator_username, "creatorUsername"
+      field :campaign_name, "campaignName"
+    end
+
+    class CreatorDraftChecksItem < Model
+      field :rule, "rule"
+      field :ok, "ok"
+    end
+
+    class CreatorDraftRoundsItem < Model
+      field :version, "version"
+      field :url, "url"
+      field :caption, "caption"
+      field :hashtags, "hashtags"
+      field :note, "note"
+      field :submitted_at, "submittedAt"
+      field :decision, "decision"
+      # The reviewer's note
+      field :feedback, "feedback"
+      field :comments, "comments", ["CreatorDraftRoundsItemCommentsItem"]
+      field :decided_at, "decidedAt"
+      # `deadline`: approved because the business did not answer in time
+      field :by, "by"
+    end
+
+    class CreatorDraftRoundsItemCommentsItem < Model
+      # Where in the video, in seconds
+      field :at_seconds, "atSeconds"
+      field :text, "text"
+    end
+
     class CreatorInvitationPreview < Model
       field :status, "status"
       field :message, "message"
@@ -694,16 +811,29 @@ module Clickambassador
     end
 
     class CreatorInvitationPreviewCampaignBrief < Model
+      # Required to publish. What the content should achieve
       field :objective, "objective"
+      # Key points to get across
       field :messaging, "messaging"
+      # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Hashtags every publication must carry
       field :hashtags, "hashtags"
+      # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators can pick from, like "before and after" or "day in the life"
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
       field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
       field :disclosure, "disclosure"
+      # How and when to post
       field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
       field :example_urls, "exampleUrls"
     end
 
@@ -1532,6 +1662,13 @@ module Clickambassador
       field :followers, "followers"
     end
 
+    class CreatorUpload < Model
+      field :upload_url, "uploadUrl"
+      field :headers, "headers"
+      field :url, "url"
+      field :expires_at, "expiresAt"
+    end
+
     class CreatorWrittenReview < Model
       field :id, "id"
       # 1 to 5
@@ -2007,16 +2144,29 @@ module Clickambassador
     end
 
     class PublicCampaignBrief < Model
+      # Required to publish. What the content should achieve
       field :objective, "objective"
+      # Key points to get across
       field :messaging, "messaging"
+      # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Hashtags every publication must carry
       field :hashtags, "hashtags"
+      # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators can pick from, like "before and after" or "day in the life"
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
+      # Captions, format, watermark and similar rules
       field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
       field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
       field :disclosure, "disclosure"
+      # How and when to post
       field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
       field :example_urls, "exampleUrls"
     end
 
@@ -2526,6 +2676,28 @@ module Clickambassador
       field :token, "token", "ApiToken"
       # The bearer secret. Shown once
       field :secret, "secret"
+    end
+
+    class WebhookWithSecret < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :url, "url"
+      field :events, "events"
+      field :created_at, "createdAt"
+      # Signs every delivery. Shown only here
+      field :secret, "secret"
+    end
+
+    class WebhooksDeleteResult < Model
+      field :deleted, "deleted"
+    end
+
+    class WebhooksListItem < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :url, "url"
+      field :events, "events"
+      field :created_at, "createdAt"
     end
   end
 end
