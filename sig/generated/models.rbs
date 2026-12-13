@@ -331,6 +331,7 @@ module Clickambassador
       def checked_at: () -> String
       def ok: () -> bool
       def problems: () -> Array[String]
+      def frames: () -> ("match" | "differ" | "unread")?
     end
 
     class ContentDraftRoundsItem < Model
@@ -685,6 +686,7 @@ module Clickambassador
       def checked_at: () -> String
       def ok: () -> bool
       def problems: () -> Array[String]
+      def frames: () -> ("match" | "differ" | "unread")?
     end
 
     class CreatorDraftRoundsItem < Model
@@ -1098,6 +1100,7 @@ module Clickambassador
 
     class CreatorProfileAudience < Model
       def countries: () -> Hash[String, untyped]?
+      def verified: () -> ("youtube")?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
     end
@@ -1131,8 +1134,13 @@ module Clickambassador
       def verified_at: () -> String?
       def last_synced_at: () -> String?
       def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
       def campaign_name: () -> String
       def currency: () -> String
+      def rights: () -> Models::CreatorPublicationRights?
       def history: () -> Array[Models::CreatorPublicationHistoryItem]
     end
 
@@ -1143,7 +1151,15 @@ module Clickambassador
       def collected_at: () -> String
     end
 
-    class CreatorPublicationRow < Model
+    class CreatorPublicationRights < Model
+      def organic_repost: () -> bool
+      def paid_ads: () -> bool
+      def until: () -> String?
+      def expired: () -> bool
+      def ad_code: () -> bool
+    end
+
+    class CreatorPublicationsAdCodeSetResult < Model
       def id: () -> String
       def participation_id: () -> String
       def campaign_id: () -> String
@@ -1162,6 +1178,60 @@ module Clickambassador
       def verified_at: () -> String?
       def last_synced_at: () -> String?
       def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
+    end
+
+    class CreatorPublicationsSubmitResult < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def social_account_id: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def url: () -> String
+      def normalized_url: () -> String
+      def description: () -> String?
+      def evidence_url: () -> String?
+      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
+      def review_note: () -> String?
+      def views: () -> Integer
+      def settled_cents: () -> Integer
+      def submitted_at: () -> String
+      def verified_at: () -> String?
+      def last_synced_at: () -> String?
+      def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
+    end
+
+    class CreatorPublicationsUpdateResult < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def social_account_id: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def url: () -> String
+      def normalized_url: () -> String
+      def description: () -> String?
+      def evidence_url: () -> String?
+      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
+      def review_note: () -> String?
+      def views: () -> Integer
+      def settled_cents: () -> Integer
+      def submitted_at: () -> String
+      def verified_at: () -> String?
+      def last_synced_at: () -> String?
+      def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
     end
 
     class CreatorRating < Model
@@ -1437,6 +1507,7 @@ module Clickambassador
 
     class CreatorSearchResultAudience < Model
       def countries: () -> Hash[String, untyped]?
+      def verified: () -> ("youtube")?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
     end
@@ -1579,6 +1650,8 @@ module Clickambassador
       def token: () -> String
       def creator_id: () -> String?
       def email: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")?
+      def handle: () -> String?
       def message: () -> String?
       def follow_up_days: () -> Array[Integer]
       def follow_ups_sent: () -> Integer
@@ -1836,8 +1909,17 @@ module Clickambassador
       def verified_at: () -> String?
       def suspended_at: () -> String?
       def created_at: () -> String
+      def ai_key_set: () -> bool
       def role: () -> ("owner" | "admin" | "campaign_manager" | "recruiter" | "analyst" | "finance" | "viewer")
       def rating: () -> Models::OrganizationRating?
+    end
+
+    class OrganizationAiKeyRemoveResult < Model
+      def configured: () -> bool
+    end
+
+    class OrganizationAiKeySetResult < Model
+      def configured: () -> bool
     end
 
     class OrganizationRating < Model
@@ -2175,6 +2257,7 @@ module Clickambassador
 
     class PublicCreatorAudience < Model
       def countries: () -> Hash[String, untyped]?
+      def verified: () -> ("youtube")?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
     end
@@ -2270,27 +2353,6 @@ module Clickambassador
       def author_path: () -> String
     end
 
-    class Publication < Model
-      def id: () -> String
-      def participation_id: () -> String
-      def campaign_id: () -> String
-      def creator_id: () -> String
-      def social_account_id: () -> String?
-      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
-      def url: () -> String
-      def normalized_url: () -> String
-      def description: () -> String?
-      def evidence_url: () -> String?
-      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
-      def review_note: () -> String?
-      def views: () -> Integer
-      def settled_cents: () -> Integer
-      def submitted_at: () -> String
-      def verified_at: () -> String?
-      def last_synced_at: () -> String?
-      def sync_error: () -> String?
-    end
-
     class PublicationDetail < Model
       def id: () -> String
       def participation_id: () -> String
@@ -2310,6 +2372,10 @@ module Clickambassador
       def verified_at: () -> String?
       def last_synced_at: () -> String?
       def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
       def campaign_name: () -> String
       def currency: () -> String
       def history: () -> Array[Models::PublicationDetailHistoryItem]
@@ -2348,15 +2414,55 @@ module Clickambassador
       def verified_at: () -> String?
       def last_synced_at: () -> String?
       def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
       def creator_name: () -> String
       def creator_username: () -> String
       def account_handle: () -> String?
       def campaign_name: () -> String?
+      def currency: () -> String?
+      def download_url: () -> String?
+      def rights: () -> Models::PublicationWithCreatorRights?
+    end
+
+    class PublicationWithCreatorRights < Model
+      def organic_repost: () -> bool
+      def paid_ads: () -> bool
+      def until: () -> String?
+      def expired: () -> bool
+      def ad_code: () -> bool
     end
 
     class PublicationsMetricsRecordResult < Model
       def granted_cents: () -> Integer
       def settled_cents: () -> Integer
+    end
+
+    class PublicationsReviewResult < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def social_account_id: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def url: () -> String
+      def normalized_url: () -> String
+      def description: () -> String?
+      def evidence_url: () -> String?
+      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
+      def review_note: () -> String?
+      def views: () -> Integer
+      def settled_cents: () -> Integer
+      def submitted_at: () -> String
+      def verified_at: () -> String?
+      def last_synced_at: () -> String?
+      def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
     end
 
     class Review < Model
@@ -2417,6 +2523,56 @@ module Clickambassador
 
     class RulesDeleteResult < Model
       def deleted: () -> bool
+    end
+
+    class SandboxPublicationsSetViewsResult < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def social_account_id: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def url: () -> String
+      def normalized_url: () -> String
+      def description: () -> String?
+      def evidence_url: () -> String?
+      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
+      def review_note: () -> String?
+      def views: () -> Integer
+      def settled_cents: () -> Integer
+      def submitted_at: () -> String
+      def verified_at: () -> String?
+      def last_synced_at: () -> String?
+      def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
+    end
+
+    class SandboxPublicationsSubmitResult < Model
+      def id: () -> String
+      def participation_id: () -> String
+      def campaign_id: () -> String
+      def creator_id: () -> String
+      def social_account_id: () -> String?
+      def platform: () -> ("tiktok" | "instagram" | "youtube" | "facebook" | "x")
+      def url: () -> String
+      def normalized_url: () -> String
+      def description: () -> String?
+      def evidence_url: () -> String?
+      def status: () -> ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable")
+      def review_note: () -> String?
+      def views: () -> Integer
+      def settled_cents: () -> Integer
+      def submitted_at: () -> String
+      def verified_at: () -> String?
+      def last_synced_at: () -> String?
+      def sync_error: () -> String?
+      def angle: () -> String?
+      def ad_code: () -> String?
+      def ad_code_at: () -> String?
+      def duplicate_of_id: () -> String?
     end
 
     class SavedReply < Model

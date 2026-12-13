@@ -6,5 +6,5 @@ module Clickambassador
   # Version of the API document this gem was generated from (`info.version`).
   API_VERSION = "1.0.0"
   # SHA-256 of openapi/openapi.json at generation time.
-  SPEC_SHA256 = "7ca896e223ce37791408efa6ec49e6356c20e0d485b2ec0f3d64372f1e29be38"
+  SPEC_SHA256 = "a737b7acbdfa833eefb9746353396a42616b5103a5f3c5c8b98719ca58d307d3"
 end
