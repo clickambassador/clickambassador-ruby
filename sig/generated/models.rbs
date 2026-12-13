@@ -2,6 +2,28 @@
 
 module Clickambassador
   module Models
+    class AccountOrganization < Model
+      def id: () -> String
+      def kind: () -> ("business" | "agency")
+      def name: () -> String
+      def slug: () -> String
+      def website: () -> String?
+      def industry: () -> String?
+      def description: () -> String?
+      def logo_url: () -> String?
+      def cover_url: () -> String?
+      def tagline: () -> String?
+      def accent_color: () -> String?
+      def featured_campaign_id: () -> String?
+      def country: () -> String?
+      def contact_email: () -> String?
+      def platform_fee_bps: () -> Integer?
+      def verified_at: () -> String?
+      def suspended_at: () -> String?
+      def created_at: () -> String
+      def role: () -> ("owner" | "admin" | "campaign_manager" | "recruiter" | "analyst" | "finance" | "viewer")
+    end
+
     class AmbassadorPerformance < Model
       def participation_id: () -> String
       def participation_status: () -> ("invited" | "applied" | "pending_approval" | "approved" | "active" | "suspended" | "rejected" | "completed" | "withdrawn")
@@ -57,7 +79,7 @@ module Clickambassador
     class ApiToken < Model
       def id: () -> String
       def user_id: () -> String
-      def kind: () -> ("organization" | "creator")
+      def kind: () -> ("organization" | "creator" | "account")
       def org_id: () -> String?
       def creator_id: () -> String?
       def name: () -> String
@@ -748,6 +770,7 @@ module Clickambassador
       def title: () -> String
       def body: () -> String?
       def href: () -> String?
+      def org_id: () -> String?
       def read_at: () -> String?
       def created_at: () -> String
     end

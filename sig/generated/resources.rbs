@@ -6,6 +6,11 @@ module Clickambassador
       def get: (?request_options: Clickambassador::request_options) -> Models::Me
     end
 
+    class Organizations < Resource
+      def list: (?request_options: Clickambassador::request_options) -> Array[Models::AccountOrganization]
+      def create: (name: String, ?website: String, ?industry: String, ?description: String, ?logo_url: String, ?country: String, ?contact_email: String, ?brand_name: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::AccountOrganization
+    end
+
     class Tokens < Resource
       def list: (?request_options: Clickambassador::request_options) -> Array[Models::ApiToken]
       def create: (name: String, scopes: Array[String], ?expires_at: String?, ?daily_spend_cap_cents: Integer?, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::TokensCreateResult
@@ -545,6 +550,7 @@ module Clickambassador
 
     module Root
       def me: () -> Me
+      def organizations: () -> Organizations
       def tokens: () -> Tokens
       def operations: () -> Operations
       def campaigns: () -> Campaigns
