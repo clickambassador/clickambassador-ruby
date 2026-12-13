@@ -865,7 +865,7 @@ module Clickambassador
       http_method: "GET",
       path: "/api/v1/publications",
       path_params: [],
-      query: ["limit", "offset", "campaignId", "status", "platform", "minViews", "sort"],
+      query: ["limit", "offset", "campaignId", "status", "platform", "creatorId", "angle", "minViews", "sort"],
       body: nil,
       audience: "business",
       scopes: ["publications:read"],
@@ -895,7 +895,7 @@ module Clickambassador
       dry_run: false,
       public: false,
       csv: false,
-      returns: [:data, "Publication"],
+      returns: [:data, "PublicationsReviewResult"],
       summary: "Approve, reject, flag or send back a publication"
     ).freeze,
     "publications.get" => Operation.new(
@@ -1845,7 +1845,7 @@ module Clickambassador
       dry_run: false,
       public: false,
       csv: false,
-      returns: [:data, "Publication"],
+      returns: [:data, "SandboxPublicationsSubmitResult"],
       summary: "A test creator posts a clip with a number of views"
     ).freeze,
     "sandbox.publications.set_views" => Operation.new(
@@ -1864,7 +1864,7 @@ module Clickambassador
       dry_run: false,
       public: false,
       csv: false,
-      returns: [:data, "Publication"],
+      returns: [:data, "SandboxPublicationsSetViewsResult"],
       summary: "Set what the platform reports for a sandbox clip"
     ).freeze,
     "assets.list" => Operation.new(
@@ -2512,6 +2512,44 @@ module Clickambassador
       csv: false,
       returns: [:data, "CampaignDefaults"],
       summary: "Replace the organization's campaign defaults"
+    ).freeze,
+    "organization.ai_key.set" => Operation.new(
+      id: "organization.ai_key.set",
+      http_method: "PUT",
+      path: "/api/v1/organization/ai-key",
+      path_params: [],
+      query: [],
+      body: ["apiKey"],
+      audience: "business",
+      scopes: ["organization:write"],
+      mutates: true,
+      idempotent: true,
+      destructive: false,
+      money_movement: false,
+      dry_run: false,
+      public: false,
+      csv: false,
+      returns: [:data, "OrganizationAiKeySetResult"],
+      summary: "Save the organization's own Anthropic API key"
+    ).freeze,
+    "organization.ai_key.remove" => Operation.new(
+      id: "organization.ai_key.remove",
+      http_method: "DELETE",
+      path: "/api/v1/organization/ai-key",
+      path_params: [],
+      query: [],
+      body: nil,
+      audience: "business",
+      scopes: ["organization:write"],
+      mutates: true,
+      idempotent: true,
+      destructive: true,
+      money_movement: false,
+      dry_run: false,
+      public: false,
+      csv: false,
+      returns: [:data, "OrganizationAiKeyRemoveResult"],
+      summary: "Remove the organization's Anthropic API key"
     ).freeze,
     "brands.list" => Operation.new(
       id: "brands.list",
@@ -3450,7 +3488,7 @@ module Clickambassador
       path: "/api/v1/creator/publications",
       path_params: [],
       query: [],
-      body: ["campaignId", "socialAccountId", "url", "description", "evidenceUrl", "draftId"],
+      body: ["campaignId", "socialAccountId", "url", "description", "evidenceUrl", "angle", "draftId"],
       audience: "creator",
       scopes: ["content:write"],
       mutates: true,
@@ -3460,7 +3498,7 @@ module Clickambassador
       dry_run: true,
       public: false,
       csv: false,
-      returns: [:data, "CreatorPublicationRow"],
+      returns: [:data, "CreatorPublicationsSubmitResult"],
       summary: "Submit a published clip to a clipping campaign"
     ).freeze,
     "creator.publications.get" => Operation.new(
@@ -3498,8 +3536,27 @@ module Clickambassador
       dry_run: false,
       public: false,
       csv: false,
-      returns: [:data, "CreatorPublicationRow"],
+      returns: [:data, "CreatorPublicationsUpdateResult"],
       summary: "Answer a change request with new evidence"
+    ).freeze,
+    "creator.publications.ad_code.set" => Operation.new(
+      id: "creator.publications.ad_code.set",
+      http_method: "PUT",
+      path: "/api/v1/creator/publications/{id}/ad-code",
+      path_params: ["id"],
+      query: [],
+      body: ["code"],
+      audience: "creator",
+      scopes: ["content:write"],
+      mutates: true,
+      idempotent: true,
+      destructive: false,
+      money_movement: false,
+      dry_run: false,
+      public: false,
+      csv: false,
+      returns: [:data, "CreatorPublicationsAdCodeSetResult"],
+      summary: "Give the brand the ad code of a clip, or withdraw it"
     ).freeze,
     "creator.analytics.overview.get" => Operation.new(
       id: "creator.analytics.overview.get",

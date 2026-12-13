@@ -111,8 +111,8 @@ module Clickambassador
     end
 
     class Publications < Resource
-      def list: (?limit: Integer, ?offset: Integer, ?campaign_id: String, ?status: ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable"), ?platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?min_views: Integer, ?sort: ("newest" | "views"), ?request_options: Clickambassador::request_options) -> Page[Models::PublicationWithCreator]
-      def review: (id: String, decision: ("approve" | "reject" | "request_changes" | "flag"), ?note: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
+      def list: (?limit: Integer, ?offset: Integer, ?campaign_id: String, ?status: ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable"), ?platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?creator_id: String, ?angle: String, ?min_views: Integer, ?sort: ("newest" | "views"), ?request_options: Clickambassador::request_options) -> Page[Models::PublicationWithCreator]
+      def review: (id: String, decision: ("approve" | "reject" | "request_changes" | "flag"), ?note: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::PublicationsReviewResult
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::PublicationDetail
       def metrics: () -> PublicationsMetrics
     end
@@ -235,8 +235,8 @@ module Clickambassador
     end
 
     class SandboxPublications < Resource
-      def submit: (campaign_id: String, creator_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?views: Integer, ?draft_id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
-      def set_views: (id: String, views: Integer, ?removed: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Publication
+      def submit: (campaign_id: String, creator_id: String, platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?views: Integer, ?draft_id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SandboxPublicationsSubmitResult
+      def set_views: (id: String, views: Integer, ?removed: bool, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SandboxPublicationsSetViewsResult
     end
 
     class Sandbox < Resource
@@ -312,11 +312,17 @@ module Clickambassador
       def update: (?messaging: String, ?disclosure: String, ?publication_instructions: String, ?prohibited_claims: Array[String], ?hold_days: Integer, ?eligibility: Hash[Symbol | String, untyped], ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CampaignDefaults
     end
 
+    class OrganizationAiKey < Resource
+      def set: (api_key: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::OrganizationAiKeySetResult
+      def remove: (?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::OrganizationAiKeyRemoveResult
+    end
+
     class Organization < Resource
       def get: (?request_options: Clickambassador::request_options) -> Models::Organization
       def update: (?website: String?, ?industry: String?, ?description: String?, ?logo_url: String?, ?country: String?, ?contact_email: String?, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::Organization
       def page: () -> OrganizationPage
       def campaign_defaults: () -> OrganizationCampaignDefaults
+      def ai_key: () -> OrganizationAiKey
     end
 
     class Brands < Resource
@@ -435,11 +441,16 @@ module Clickambassador
       def create: (file_name: String, content_type: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorUpload
     end
 
+    class CreatorPublicationsAdCode < Resource
+      def set: (id: String, code: String?, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorPublicationsAdCodeSetResult
+    end
+
     class CreatorPublications < Resource
       def list: (?limit: Integer, ?offset: Integer, ?campaign_id: String, ?status: ("submitted" | "pending_verification" | "verified" | "rejected" | "restricted" | "removed" | "unavailable"), ?request_options: Clickambassador::request_options) -> Page[Models::CreatorPublication]
-      def submit: (campaign_id: String, social_account_id: String, url: String, ?description: String, ?evidence_url: String, ?draft_id: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CreatorPublicationRow
+      def submit: (campaign_id: String, social_account_id: String, url: String, ?description: String, ?evidence_url: String, ?angle: String, ?draft_id: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CreatorPublicationsSubmitResult
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::CreatorPublication
-      def update: (id: String, ?description: String, ?evidence_url: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorPublicationRow
+      def update: (id: String, ?description: String, ?evidence_url: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorPublicationsUpdateResult
+      def ad_code: () -> CreatorPublicationsAdCode
     end
 
     class CreatorAnalyticsOverview < Resource

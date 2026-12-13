@@ -387,6 +387,8 @@ module Clickambassador
       field :checked_at, "checkedAt"
       field :ok, "ok"
       field :problems, "problems"
+      # The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures
+      field :frames, "frames"
     end
 
     class ContentDraftRoundsItem < Model
@@ -789,6 +791,8 @@ module Clickambassador
       field :checked_at, "checkedAt"
       field :ok, "ok"
       field :problems, "problems"
+      # The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures
+      field :frames, "frames"
     end
 
     class CreatorDraftRoundsItem < Model
@@ -1261,6 +1265,8 @@ module Clickambassador
     class CreatorProfileAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
+      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      field :verified, "verified"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -1296,8 +1302,15 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
+      field :angle, "angle"
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
+      field :duplicate_of_id, "duplicateOfId"
       field :campaign_name, "campaignName"
       field :currency, "currency"
+      # What the business may do with the clip beyond the creator's own post (the campaign's `config.rights`); null when the campaign asks for nothing
+      field :rights, "rights", "CreatorPublicationRights"
       # View counts over time, oldest first
       field :history, "history", ["CreatorPublicationHistoryItem"]
     end
@@ -1310,7 +1323,17 @@ module Clickambassador
       field :collected_at, "collectedAt"
     end
 
-    class CreatorPublicationRow < Model
+    class CreatorPublicationRights < Model
+      field :organic_repost, "organicRepost"
+      field :paid_ads, "paidAds"
+      # When the rights end; null: for as long as the clip is online
+      field :until, "until"
+      field :expired, "expired"
+      # Whether the creator has given the ad code
+      field :ad_code, "adCode"
+    end
+
+    class CreatorPublicationsAdCodeSetResult < Model
       field :id, "id"
       field :participation_id, "participationId"
       field :campaign_id, "campaignId"
@@ -1330,6 +1353,65 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
+      field :angle, "angle"
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
+      field :duplicate_of_id, "duplicateOfId"
+    end
+
+    class CreatorPublicationsSubmitResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      # Gross amount this publication has put into the earnings ledger so far
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      field :angle, "angle"
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
+      field :duplicate_of_id, "duplicateOfId"
+    end
+
+    class CreatorPublicationsUpdateResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      # Gross amount this publication has put into the earnings ledger so far
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      field :angle, "angle"
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
+      field :duplicate_of_id, "duplicateOfId"
     end
 
     # From visible reviews
@@ -1648,6 +1730,8 @@ module Clickambassador
     class CreatorSearchResultAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
+      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      field :verified, "verified"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -1798,6 +1882,8 @@ module Clickambassador
       field :token, "token"
       field :creator_id, "creatorId"
       field :email, "email"
+      field :platform, "platform"
+      field :handle, "handle"
       field :message, "message"
       field :follow_up_days, "followUpDays"
       field :follow_ups_sent, "followUpsSent"
@@ -2061,9 +2147,19 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
+      # Whether the organization has saved its own Anthropic API key (organization.ai_key.set); the key itself is never returned
+      field :ai_key_set, "aiKeySet"
       field :role, "role"
       # From public reviews by creators; null without any
       field :rating, "rating", "OrganizationRating"
+    end
+
+    class OrganizationAiKeyRemoveResult < Model
+      field :configured, "configured"
+    end
+
+    class OrganizationAiKeySetResult < Model
+      field :configured, "configured"
     end
 
     class OrganizationRating < Model
@@ -2438,6 +2534,8 @@ module Clickambassador
     class PublicCreatorAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
+      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      field :verified, "verified"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -2544,27 +2642,6 @@ module Clickambassador
       field :author_path, "authorPath"
     end
 
-    class Publication < Model
-      field :id, "id"
-      field :participation_id, "participationId"
-      field :campaign_id, "campaignId"
-      field :creator_id, "creatorId"
-      field :social_account_id, "socialAccountId"
-      field :platform, "platform"
-      field :url, "url"
-      field :normalized_url, "normalizedUrl"
-      field :description, "description"
-      field :evidence_url, "evidenceUrl"
-      field :status, "status"
-      field :review_note, "reviewNote"
-      field :views, "views"
-      field :settled_cents, "settledCents"
-      field :submitted_at, "submittedAt"
-      field :verified_at, "verifiedAt"
-      field :last_synced_at, "lastSyncedAt"
-      field :sync_error, "syncError"
-    end
-
     class PublicationDetail < Model
       field :id, "id"
       field :participation_id, "participationId"
@@ -2584,6 +2661,13 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
+      # Which of the brief's angles the clip takes, when the creator said
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
       field :campaign_name, "campaignName"
       field :currency, "currency"
       field :history, "history", ["PublicationDetailHistoryItem"]
@@ -2622,11 +2706,34 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
+      # Which of the brief's angles the clip takes, when the creator said
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
       field :creator_name, "creatorName"
       field :creator_username, "creatorUsername"
       field :account_handle, "accountHandle"
       # In the library listing
       field :campaign_name, "campaignName"
+      # In the library listing: the currency of `settledCents`
+      field :currency, "currency"
+      # In the library listing: the file of the approved draft the clip was made from, the clean copy to download; null when the campaign did not review drafts
+      field :download_url, "downloadUrl"
+      # In the library listing: what the organization may do with the clip under the campaign's `config.rights`; null when the campaign asks for nothing
+      field :rights, "rights", "PublicationWithCreatorRights"
+    end
+
+    class PublicationWithCreatorRights < Model
+      field :organic_repost, "organicRepost"
+      field :paid_ads, "paidAds"
+      # When the rights end; null: for as long as the clip is online
+      field :until, "until"
+      field :expired, "expired"
+      # Whether the creator has given the ad code (the code itself is `adCode`)
+      field :ad_code, "adCode"
     end
 
     class PublicationsMetricsRecordResult < Model
@@ -2634,6 +2741,34 @@ module Clickambassador
       field :granted_cents, "grantedCents"
       # The clip's cumulative earnings
       field :settled_cents, "settledCents"
+    end
+
+    class PublicationsReviewResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      # Which of the brief's angles the clip takes, when the creator said
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
     end
 
     class Review < Model
@@ -2696,6 +2831,62 @@ module Clickambassador
 
     class RulesDeleteResult < Model
       field :deleted, "deleted"
+    end
+
+    class SandboxPublicationsSetViewsResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      # Which of the brief's angles the clip takes, when the creator said
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
+    end
+
+    class SandboxPublicationsSubmitResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      # Which of the brief's angles the clip takes, when the creator said
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
     end
 
     class SavedReply < Model

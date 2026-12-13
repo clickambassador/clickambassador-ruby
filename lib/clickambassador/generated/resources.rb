@@ -473,7 +473,7 @@ module Clickambassador
     class Invitations < Resource
       # List a campaign's invitations
       #
-      # Invitations sent for one campaign: to creators, to email addresses, and open links, with their status. `token` is the secret part of the invitation link. Reads only.
+      # Invitations sent for one campaign: to creators, to email addresses, to social handles (`platform` and `handle`), and open links, with their status. `token` is the secret part of the invitation link (https://clickambassador.com/invite/{token}). Reads only.
       #
       # Operation `invitations.list`: GET /api/v1/invitations. Audience: business. Scopes: invitations:read.
       # @param limit (optional)
@@ -609,6 +609,8 @@ module Clickambassador
       # @param campaign_id (optional) One campaign; the whole organization when absent
       # @param status (optional)
       # @param platform (optional)
+      # @param creator_id (optional) Library only: one creator's clips
+      # @param angle (optional) Library only: clips that take this one of the brief's angles
       # @param min_views (optional)
       # @param sort (optional) Library only; newest when absent
       # @return [Page[Models::PublicationWithCreator]]
@@ -622,7 +624,7 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @param decision (required)
       # @param note (optional)
-      # @return [Models::Publication]
+      # @return [Models::PublicationsReviewResult]
       def review(**params) = @client.request("publications.review", params)
 
       # One publication with its view history
@@ -1183,7 +1185,7 @@ module Clickambassador
       # @param platform (required)
       # @param views (optional) 0 when absent
       # @param draft_id (optional) The approved draft this clip was made from; when absent, the creator's newest approved draft without a post is used
-      # @return [Models::Publication]
+      # @return [Models::SandboxPublicationsSubmitResult]
       def submit(**params) = @client.request("sandbox.publications.submit", params)
 
       # Set what the platform reports for a sandbox clip
@@ -1194,7 +1196,7 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @param views (required)
       # @param removed (optional)
-      # @return [Models::Publication]
+      # @return [Models::SandboxPublicationsSetViewsResult]
       def set_views(**params) = @client.request("sandbox.publications.set_views", params)
     end
 
@@ -1627,6 +1629,26 @@ module Clickambassador
       def update(**params) = @client.request("organization.campaign_defaults.update", params)
     end
 
+    # `client.organization.ai_key`
+    class OrganizationAiKey < Resource
+      # Save the organization's own Anthropic API key
+      #
+      # AI features run on the organization's own Anthropic key, never on one of ours: with a key saved, a creator's draft is also read for prohibited claims made in other words, and Anthropic bills the key's owner for those few calls. Without a key the drafts are still checked word for word. The key is checked with Anthropic first (a wrong one is refused with `invalid`), stored encrypted, replaces any earlier key and is never returned: organization.get only says `aiKeySet`. Needs a member who manages the organization.
+      #
+      # Operation `organization.ai_key.set`: PUT /api/v1/organization/ai-key. Audience: business. Scopes: organization:write.
+      # @param api_key (required) An Anthropic API key (sk-ant-...), from console.anthropic.com
+      # @return [Models::OrganizationAiKeySetResult]
+      def set(**params) = @client.request("organization.ai_key.set", params)
+
+      # Remove the organization's Anthropic API key
+      #
+      # Deletes the stored key. From then on drafts are checked for prohibited claims word for word only, and nothing more is billed to the key. Checks already made stay on their drafts.
+      #
+      # Operation `organization.ai_key.remove`: DELETE /api/v1/organization/ai-key. Audience: business. Scopes: organization:write. Destructive.
+      # @return [Models::OrganizationAiKeyRemoveResult]
+      def remove(**params) = @client.request("organization.ai_key.remove", params)
+    end
+
     # `client.organization`
     class Organization < Resource
       # The token's organization
@@ -1654,6 +1676,8 @@ module Clickambassador
       def page = @page ||= OrganizationPage.new(@client)
 
       def campaign_defaults = @campaign_defaults ||= OrganizationCampaignDefaults.new(@client)
+
+      def ai_key = @ai_key ||= OrganizationAiKey.new(@client)
     end
 
     # `client.brands`
@@ -2214,6 +2238,19 @@ module Clickambassador
       def create(**params) = @client.request("creator.uploads.create", params)
     end
 
+    # `client.creator.publications.ad_code`
+    class CreatorPublicationsAdCode < Resource
+      # Give the brand the ad code of a clip, or withdraw it
+      #
+      # In a campaign whose rights include paid ads (`rights.paidAds` on the publication), the brand needs the creator's authorization to run each clip as an ad: on TikTok the Spark Ads code (the clip's Ad settings, Generate code), on Instagram and Facebook the partnership ad code. Send it as `code`; send null to withdraw it. The brand reads it on the publication. Refused (422) where the campaign does not run ads. Moves no money.
+      #
+      # Operation `creator.publications.ad_code.set`: PUT /api/v1/creator/publications/{id}/ad-code. Audience: creator. Scopes: content:write.
+      # @param id (required) the {id} of the path
+      # @param code (required) The code exactly as the platform shows it; null withdraws it
+      # @return [Models::CreatorPublicationsAdCodeSetResult]
+      def set(**params) = @client.request("creator.publications.ad_code.set", params)
+    end
+
     # `client.creator.publications`
     class CreatorPublications < Resource
       # The creator's submitted publications with their views
@@ -2238,8 +2275,9 @@ module Clickambassador
       # @param url (required) The full link to the published clip
       # @param description (optional)
       # @param evidence_url (optional) A link that supports the submission, such as an analytics screenshot
+      # @param angle (optional) Which of the brief's `angles` the clip takes; must be one of them when the brief lists any
       # @param draft_id (optional) The approved draft this clip was made from. Required when the campaign approves every publication first, or the creator's first one (422 says so)
-      # @return [Models::CreatorPublicationRow]
+      # @return [Models::CreatorPublicationsSubmitResult]
       def submit(**params) = @client.request("creator.publications.submit", params)
 
       # One of the creator's publications with its view history
@@ -2259,8 +2297,10 @@ module Clickambassador
       # @param id (required) the {id} of the path
       # @param description (optional)
       # @param evidence_url (optional)
-      # @return [Models::CreatorPublicationRow]
+      # @return [Models::CreatorPublicationsUpdateResult]
       def update(**params) = @client.request("creator.publications.update", params)
+
+      def ad_code = @ad_code ||= CreatorPublicationsAdCode.new(@client)
     end
 
     # `client.creator.analytics.overview`
