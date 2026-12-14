@@ -10,5 +10,5 @@ Never put an API token in an issue, a pull request or a log. If a token leaked, 
 Releases are built by GitHub Actions and carry a build-provenance attestation. Verify a downloaded gem with:
 
 ```sh
-gh attestation verify clickambassador-0.1.2.gem --repo clickambassador/clickambassador-ruby
+gh attestation verify clickambassador-0.1.3.gem --repo clickambassador/clickambassador-ruby
 ```

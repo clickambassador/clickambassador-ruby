@@ -16,8 +16,8 @@ module Clickambassador
       def tagline: () -> String?
       def accent_color: () -> String?
       def featured_campaign_id: () -> String?
-      def page: () -> untyped
-      def verification: () -> untyped
+      def page: () -> Models::AccountOrganizationPage
+      def verification: () -> Models::AccountOrganizationVerification?
       def country: () -> String?
       def contact_email: () -> String?
       def platform_fee_bps: () -> Integer?
@@ -27,6 +27,89 @@ module Clickambassador
       def suspended_at: () -> String?
       def created_at: () -> String
       def role: () -> ("owner" | "admin" | "campaign_manager" | "recruiter" | "analyst" | "finance" | "viewer")
+    end
+
+    class AccountOrganizationPage < Model
+      def sections: () -> Models::AccountOrganizationPageSections?
+      def about: () -> String?
+      def values: () -> Array[Models::AccountOrganizationPageValuesItem]?
+      def faq: () -> Array[Models::AccountOrganizationPageFaqItem]?
+      def gallery: () -> Array[Models::AccountOrganizationPageGalleryItem]?
+      def press: () -> Array[Models::AccountOrganizationPagePressItem]?
+      def contact: () -> Array[Models::AccountOrganizationPageContactItem]?
+      def featured_campaign_ids: () -> Array[String]?
+      def stats: () -> Array[("totalPaid" | "clipsVerified" | "averageCpm" | "payoutDays" | "draftSla")]?
+      def video_url: () -> String?
+      def secondary_color: () -> String?
+      def logo_dark_url: () -> String?
+      def cover_focus: () -> Models::AccountOrganizationPageCoverFocus?
+      def cover_mobile_url: () -> String?
+      def theme: () -> Models::AccountOrganizationPageTheme?
+      def seo: () -> Models::AccountOrganizationPageSeo?
+      def guidelines: () -> Models::AccountOrganizationPageGuidelines?
+    end
+
+    class AccountOrganizationPageContactItem < Model
+      def label: () -> String
+      def value: () -> untyped
+    end
+
+    class AccountOrganizationPageCoverFocus < Model
+      def x: () -> Integer
+      def y: () -> Integer
+    end
+
+    class AccountOrganizationPageFaqItem < Model
+      def question: () -> String
+      def answer: () -> String
+    end
+
+    class AccountOrganizationPageGalleryItem < Model
+      def type: () -> ("image" | "video")?
+      def url: () -> String
+      def caption: () -> String?
+    end
+
+    class AccountOrganizationPageGuidelines < Model
+      def dos: () -> Array[String]?
+      def donts: () -> Array[String]?
+      def approved_claims: () -> Array[String]?
+      def banned_claims: () -> Array[String]?
+    end
+
+    class AccountOrganizationPagePressItem < Model
+      def name: () -> String
+      def url: () -> String
+      def logo_url: () -> String?
+    end
+
+    class AccountOrganizationPageSections < Model
+      def order: () -> Array[("campaigns" | "about" | "values" | "results" | "creators" | "gallery" | "faq" | "press" | "guidelines" | "contact")]?
+      def hidden: () -> Array[("campaigns" | "about" | "values" | "results" | "creators" | "gallery" | "faq" | "press" | "guidelines" | "contact")]?
+    end
+
+    class AccountOrganizationPageSeo < Model
+      def title: () -> String?
+      def description: () -> String?
+      def image_url: () -> String?
+      def noindex: () -> bool?
+    end
+
+    class AccountOrganizationPageTheme < Model
+      def buttons: () -> ("rounded" | "pill" | "square")?
+      def headings: () -> ("heavy" | "medium" | "caps")?
+    end
+
+    class AccountOrganizationPageValuesItem < Model
+      def icon: () -> ("dollar" | "bolt" | "clock" | "shield" | "heart" | "star" | "users" | "chart" | "message" | "globe")
+      def title: () -> String
+      def text: () -> String
+    end
+
+    class AccountOrganizationVerification < Model
+      def method: () -> ("dns")?
+      def domain: () -> String?
+      def token: () -> String?
     end
 
     class AdCodeBoard < Model
@@ -219,14 +302,15 @@ module Clickambassador
       def status: () -> ("draft" | "pending_review" | "scheduled" | "active" | "paused" | "budget_exhausted" | "completed" | "cancelled" | "archived")
       def sandbox: () -> bool
       def access_mode: () -> ("public" | "application" | "invite_only")
+      def listed: () -> bool
       def starts_at: () -> String?
       def ends_at: () -> String?
       def platforms: () -> Array[String]
       def industry: () -> String?
-      def eligibility: () -> Hash[String, untyped]
-      def config: () -> Hash[String, untyped]
-      def brief: () -> Hash[String, untyped]
-      def presentation: () -> Hash[String, untyped]
+      def eligibility: () -> Models::CampaignEligibility
+      def config: () -> untyped
+      def brief: () -> Models::CampaignBrief
+      def presentation: () -> Models::CampaignPresentation
       def currency: () -> String
       def budget_cents: () -> Integer
       def earned_cents: () -> Integer
@@ -238,6 +322,25 @@ module Clickambassador
       def published_at: () -> String?
       def terms_version: () -> Integer
       def created_at: () -> String
+    end
+
+    class CampaignBrief < Model
+      def objective: () -> String?
+      def messaging: () -> String?
+      def required_mentions: () -> Array[String]?
+      def spoken_mentions: () -> Array[String]?
+      def hashtags: () -> Array[String]?
+      def prohibited_claims: () -> Array[String]?
+      def angles: () -> Array[untyped]?
+      def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
+      def editing_requirements: () -> String?
+      def platform_notes: () -> Hash[String, untyped]?
+      def disclosure: () -> String?
+      def publication_instructions: () -> String?
+      def example_urls: () -> Array[String]?
     end
 
     class CampaignBudget < Model
@@ -283,6 +386,17 @@ module Clickambassador
       def via: () -> ("campaigns.update" | "campaigns.terms.update" | "campaigns.listing.update" | "campaigns.fund" | "campaigns.budget.lower")
     end
 
+    class CampaignEligibility < Model
+      def countries: () -> Array[String]?
+      def platforms: () -> Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")]?
+      def min_followers: () -> Integer?
+      def categories: () -> Array[String]?
+      def require_verified_account: () -> bool?
+      def require_approval: () -> bool?
+      def auto_approve: () -> bool?
+      def max_active_creators: () -> Integer?
+    end
+
     class CampaignFinancials < Model
       def id: () -> String
       def name: () -> String
@@ -311,6 +425,8 @@ module Clickambassador
     class CampaignListing < Model
       def sections: () -> Models::CampaignListingSections
       def language: () -> String
+      def headline: () -> String?
+      def summary: () -> String?
       def translations: () -> Hash[String, untyped]
       def cover_url: () -> String?
       def gallery: () -> Array[untyped]
@@ -338,6 +454,40 @@ module Clickambassador
     class CampaignListingSections < Model
       def order: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]
       def hidden: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]
+    end
+
+    class CampaignPresentation < Model
+      def sections: () -> Models::CampaignPresentationSections?
+      def language: () -> String?
+      def headline: () -> String?
+      def summary: () -> String?
+      def translations: () -> Hash[String, untyped]?
+      def cover_url: () -> String?
+      def gallery: () -> Array[untyped]?
+      def live_stats: () -> Array[("creators" | "clips" | "paid")]?
+      def highlights: () -> Array[String]?
+      def faq: () -> Array[Models::CampaignPresentationFaqItem]?
+      def questions: () -> Array[Models::CampaignPresentationQuestionsItem]?
+      def welcome_message: () -> String?
+      def perks: () -> Array[String]?
+    end
+
+    class CampaignPresentationFaqItem < Model
+      def question: () -> String
+      def answer: () -> String
+    end
+
+    class CampaignPresentationQuestionsItem < Model
+      def id: () -> String
+      def label: () -> String
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
+      def options: () -> Array[String]?
+      def required: () -> bool?
+    end
+
+    class CampaignPresentationSections < Model
+      def order: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
+      def hidden: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
     end
 
     class CampaignReportRow < Model
@@ -378,7 +528,7 @@ module Clickambassador
       def id: () -> String
       def campaign_id: () -> String
       def version: () -> Integer
-      def config: () -> Hash[String, untyped]
+      def config: () -> untyped
       def kind: () -> ("initial" | "edit" | "raise" | "cut")
       def changes: () -> Hash[String, untyped]
       def effective_at: () -> String
@@ -402,14 +552,15 @@ module Clickambassador
       def status: () -> ("draft" | "pending_review" | "scheduled" | "active" | "paused" | "budget_exhausted" | "completed" | "cancelled" | "archived")
       def sandbox: () -> bool
       def access_mode: () -> ("public" | "application" | "invite_only")
+      def listed: () -> bool
       def starts_at: () -> String?
       def ends_at: () -> String?
       def platforms: () -> Array[String]
       def industry: () -> String?
-      def eligibility: () -> Hash[String, untyped]
-      def config: () -> Hash[String, untyped]
-      def brief: () -> Hash[String, untyped]
-      def presentation: () -> Hash[String, untyped]
+      def eligibility: () -> Models::CampaignsCancelResultEligibility
+      def config: () -> untyped
+      def brief: () -> Models::CampaignsCancelResultBrief
+      def presentation: () -> Models::CampaignsCancelResultPresentation
       def currency: () -> String
       def budget_cents: () -> Integer
       def earned_cents: () -> Integer
@@ -424,11 +575,82 @@ module Clickambassador
       def refund: () -> Models::CampaignsCancelResultRefund?
     end
 
+    class CampaignsCancelResultBrief < Model
+      def objective: () -> String?
+      def messaging: () -> String?
+      def required_mentions: () -> Array[String]?
+      def spoken_mentions: () -> Array[String]?
+      def hashtags: () -> Array[String]?
+      def prohibited_claims: () -> Array[String]?
+      def angles: () -> Array[untyped]?
+      def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
+      def editing_requirements: () -> String?
+      def platform_notes: () -> Hash[String, untyped]?
+      def disclosure: () -> String?
+      def publication_instructions: () -> String?
+      def example_urls: () -> Array[String]?
+    end
+
+    class CampaignsCancelResultEligibility < Model
+      def countries: () -> Array[String]?
+      def platforms: () -> Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")]?
+      def min_followers: () -> Integer?
+      def categories: () -> Array[String]?
+      def require_verified_account: () -> bool?
+      def require_approval: () -> bool?
+      def auto_approve: () -> bool?
+      def max_active_creators: () -> Integer?
+    end
+
+    class CampaignsCancelResultPresentation < Model
+      def sections: () -> Models::CampaignsCancelResultPresentationSections?
+      def language: () -> String?
+      def headline: () -> String?
+      def summary: () -> String?
+      def translations: () -> Hash[String, untyped]?
+      def cover_url: () -> String?
+      def gallery: () -> Array[untyped]?
+      def live_stats: () -> Array[("creators" | "clips" | "paid")]?
+      def highlights: () -> Array[String]?
+      def faq: () -> Array[Models::CampaignsCancelResultPresentationFaqItem]?
+      def questions: () -> Array[Models::CampaignsCancelResultPresentationQuestionsItem]?
+      def welcome_message: () -> String?
+      def perks: () -> Array[String]?
+    end
+
+    class CampaignsCancelResultPresentationFaqItem < Model
+      def question: () -> String
+      def answer: () -> String
+    end
+
+    class CampaignsCancelResultPresentationQuestionsItem < Model
+      def id: () -> String
+      def label: () -> String
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
+      def options: () -> Array[String]?
+      def required: () -> bool?
+    end
+
+    class CampaignsCancelResultPresentationSections < Model
+      def order: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
+      def hidden: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
+    end
+
     class CampaignsCancelResultRefund < Model
       def refunded_cents: () -> Integer
       def route: () -> ("original_payment_method" | "test_money" | "none")
       def reserved_cents: () -> Integer
+      def refunds: () -> Array[Models::CampaignsCancelResultRefundRefundsItem]?
       def error: () -> String?
+    end
+
+    class CampaignsCancelResultRefundRefundsItem < Model
+      def provider_refund_id: () -> String
+      def status: () -> String?
+      def amount_cents: () -> Integer
     end
 
     class CampaignsCompensationDescribeResult < Model
@@ -448,6 +670,7 @@ module Clickambassador
 
     class CampaignsGetResult < Model
       def campaign: () -> Models::Campaign
+      def part_of: () -> String?
       def brand: () -> Models::Brand?
       def budget: () -> Models::CampaignsGetResultBudget
       def participants_by_status: () -> Hash[String, untyped]
@@ -475,14 +698,15 @@ module Clickambassador
       def status: () -> ("draft" | "pending_review" | "scheduled" | "active" | "paused" | "budget_exhausted" | "completed" | "cancelled" | "archived")
       def sandbox: () -> bool
       def access_mode: () -> ("public" | "application" | "invite_only")
+      def listed: () -> bool
       def starts_at: () -> String?
       def ends_at: () -> String?
       def platforms: () -> Array[String]
       def industry: () -> String?
-      def eligibility: () -> Hash[String, untyped]
-      def config: () -> Hash[String, untyped]
-      def brief: () -> Hash[String, untyped]
-      def presentation: () -> Hash[String, untyped]
+      def eligibility: () -> Models::CampaignsReferralLinkResultEligibility
+      def config: () -> untyped
+      def brief: () -> Models::CampaignsReferralLinkResultBrief
+      def presentation: () -> Models::CampaignsReferralLinkResultPresentation
       def currency: () -> String
       def budget_cents: () -> Integer
       def earned_cents: () -> Integer
@@ -498,8 +722,79 @@ module Clickambassador
       def already_in: () -> Integer
     end
 
+    class CampaignsReferralLinkResultBrief < Model
+      def objective: () -> String?
+      def messaging: () -> String?
+      def required_mentions: () -> Array[String]?
+      def spoken_mentions: () -> Array[String]?
+      def hashtags: () -> Array[String]?
+      def prohibited_claims: () -> Array[String]?
+      def angles: () -> Array[untyped]?
+      def length_guidance: () -> String?
+      def min_seconds: () -> Integer?
+      def max_seconds: () -> Integer?
+      def aspect_ratio: () -> ("9:16" | "16:9" | "1:1" | "4:5")?
+      def editing_requirements: () -> String?
+      def platform_notes: () -> Hash[String, untyped]?
+      def disclosure: () -> String?
+      def publication_instructions: () -> String?
+      def example_urls: () -> Array[String]?
+    end
+
+    class CampaignsReferralLinkResultEligibility < Model
+      def countries: () -> Array[String]?
+      def platforms: () -> Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")]?
+      def min_followers: () -> Integer?
+      def categories: () -> Array[String]?
+      def require_verified_account: () -> bool?
+      def require_approval: () -> bool?
+      def auto_approve: () -> bool?
+      def max_active_creators: () -> Integer?
+    end
+
+    class CampaignsReferralLinkResultPresentation < Model
+      def sections: () -> Models::CampaignsReferralLinkResultPresentationSections?
+      def language: () -> String?
+      def headline: () -> String?
+      def summary: () -> String?
+      def translations: () -> Hash[String, untyped]?
+      def cover_url: () -> String?
+      def gallery: () -> Array[untyped]?
+      def live_stats: () -> Array[("creators" | "clips" | "paid")]?
+      def highlights: () -> Array[String]?
+      def faq: () -> Array[Models::CampaignsReferralLinkResultPresentationFaqItem]?
+      def questions: () -> Array[Models::CampaignsReferralLinkResultPresentationQuestionsItem]?
+      def welcome_message: () -> String?
+      def perks: () -> Array[String]?
+    end
+
+    class CampaignsReferralLinkResultPresentationFaqItem < Model
+      def question: () -> String
+      def answer: () -> String
+    end
+
+    class CampaignsReferralLinkResultPresentationQuestionsItem < Model
+      def id: () -> String
+      def label: () -> String
+      def type: () -> ("short_text" | "long_text" | "single_choice" | "link" | "file")
+      def options: () -> Array[String]?
+      def required: () -> bool?
+    end
+
+    class CampaignsReferralLinkResultPresentationSections < Model
+      def order: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
+      def hidden: () -> Array[("stats" | "about" | "gallery" | "clips" | "offer" | "pay" | "calculator" | "perks" | "brief" | "eligibility" | "questions" | "faq" | "dates")]?
+    end
+
     class CampaignsRefundResult < Model
       def refunded_cents: () -> Integer
+      def refunds: () -> Array[Models::CampaignsRefundResultRefundsItem]
+    end
+
+    class CampaignsRefundResultRefundsItem < Model
+      def provider_refund_id: () -> String
+      def status: () -> String?
+      def amount_cents: () -> Integer
     end
 
     class ClipFunnel < Model
@@ -816,6 +1111,7 @@ module Clickambassador
       def upcoming_terms: () -> Models::CreatorCampaignOfferUpcomingTerms?
       def presentation: () -> Models::CreatorCampaignOfferPresentation
       def stats: () -> Models::CreatorCampaignOfferStats?
+      def listed: () -> bool
       def locale: () -> String?
       def example_clips: () -> Array[Models::CreatorCampaignOfferExampleClipsItem]?
       def participation: () -> Models::CreatorParticipation?
@@ -892,6 +1188,8 @@ module Clickambassador
     class CreatorCampaignOfferPresentation < Model
       def sections: () -> Models::CreatorCampaignOfferPresentationSections
       def language: () -> String
+      def headline: () -> String?
+      def summary: () -> String?
       def translations: () -> Hash[String, untyped]
       def cover_url: () -> String?
       def gallery: () -> Array[untyped]
@@ -1547,7 +1845,7 @@ module Clickambassador
 
     class CreatorProfileAudience < Model
       def countries: () -> Hash[String, untyped]?
-      def verified: () -> ("youtube")?
+      def verified: () -> ("youtube" | "manual")?
       def as_of: () -> String?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
@@ -2000,7 +2298,7 @@ module Clickambassador
 
     class CreatorSearchResultAudience < Model
       def countries: () -> Hash[String, untyped]?
-      def verified: () -> ("youtube")?
+      def verified: () -> ("youtube" | "manual")?
       def as_of: () -> String?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
@@ -2031,9 +2329,7 @@ module Clickambassador
       def ownership_proof: () -> ("none" | "oauth" | "bio_code" | "manual" | "dm_code")
       def verification_code: () -> String?
       def verify_again_by: () -> String?
-      def message_code_sent_at: () -> String?
       def created_at: () -> String
-      def oauth_connected: () -> bool
     end
 
     class CreatorTask < Model
@@ -2201,12 +2497,25 @@ module Clickambassador
     class ExportResult < Model
       def files: () -> Array[Models::ExportResultFilesItem]?
       def pushed: () -> Models::ExportResultPushed?
+      def loaded: () -> Models::ExportResultLoaded?
     end
 
     class ExportResultFilesItem < Model
       def dataset: () -> ("publications" | "earnings" | "participations" | "conversions")
       def url: () -> String
       def expires_at: () -> String
+    end
+
+    class ExportResultLoaded < Model
+      def project_id: () -> String
+      def dataset: () -> String
+      def tables: () -> Array[Models::ExportResultLoadedTablesItem]
+    end
+
+    class ExportResultLoadedTablesItem < Model
+      def table: () -> ("publications" | "earnings" | "participations" | "conversions")
+      def job_id: () -> String
+      def state: () -> String
     end
 
     class ExportResultPushed < Model
@@ -2835,6 +3144,7 @@ module Clickambassador
       def upcoming_terms: () -> Models::PublicCampaignUpcomingTerms?
       def presentation: () -> Models::PublicCampaignPresentation
       def stats: () -> Models::PublicCampaignStats?
+      def listed: () -> bool
       def locale: () -> String?
       def example_clips: () -> Array[Models::PublicCampaignExampleClipsItem]?
     end
@@ -2929,6 +3239,8 @@ module Clickambassador
     class PublicCampaignPresentation < Model
       def sections: () -> Models::PublicCampaignPresentationSections
       def language: () -> String
+      def headline: () -> String?
+      def summary: () -> String?
       def translations: () -> Hash[String, untyped]
       def cover_url: () -> String?
       def gallery: () -> Array[untyped]
@@ -3140,7 +3452,7 @@ module Clickambassador
 
     class PublicCreatorAudience < Model
       def countries: () -> Hash[String, untyped]?
-      def verified: () -> ("youtube")?
+      def verified: () -> ("youtube" | "manual")?
       def as_of: () -> String?
       def age_group: () -> ("13-17" | "18-24" | "25-34" | "35-44" | "45+")?
       def female_percent: () -> Integer?
@@ -3418,12 +3730,21 @@ module Clickambassador
       def report: () -> Models::ReportingSettingsReport?
       def digest: () -> Models::ReportingSettingsDigest?
       def export_bucket: () -> Models::ReportingSettingsExportBucket?
+      def export_bigquery: () -> Models::ReportingSettingsExportBigquery?
     end
 
     class ReportingSettingsDigest < Model
       def service: () -> ("slack" | "discord")
       def hour_utc: () -> Integer
       def last_sent_day: () -> String?
+      def last_error: () -> String?
+    end
+
+    class ReportingSettingsExportBigquery < Model
+      def project_id: () -> String
+      def dataset: () -> String
+      def client_email: () -> String
+      def last_pushed_week: () -> String?
       def last_error: () -> String?
     end
 
@@ -3614,18 +3935,6 @@ module Clickambassador
       def followers: () -> Integer?
       def followers_verified: () -> bool
       def ownership_verified: () -> bool
-    end
-
-    class SocialAccountsConnectStartResult < Model
-      def url: () -> String
-    end
-
-    class SocialAccountsMessageCodeConfirmResult < Model
-      def verified: () -> bool
-    end
-
-    class SocialAccountsMessageCodeSendResult < Model
-      def sent: () -> bool
     end
 
     class SocialAccountsRemoveResult < Model

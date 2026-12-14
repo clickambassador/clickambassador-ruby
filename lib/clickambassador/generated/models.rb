@@ -18,8 +18,9 @@ module Clickambassador
       field :tagline, "tagline"
       field :accent_color, "accentColor"
       field :featured_campaign_id, "featuredCampaignId"
-      field :page, "page"
-      field :verification, "verification"
+      # The company page's sections, media, theme, sharing settings and brand guidelines
+      field :page, "page", "AccountOrganizationPage"
+      field :verification, "verification", "AccountOrganizationVerification"
       field :country, "country"
       field :contact_email, "contactEmail"
       field :platform_fee_bps, "platformFeeBps"
@@ -29,6 +30,113 @@ module Clickambassador
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
       field :role, "role"
+    end
+
+    # The company page's sections, media, theme, sharing settings and brand guidelines
+    class AccountOrganizationPage < Model
+      field :sections, "sections", "AccountOrganizationPageSections"
+      # Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading
+      field :about, "about"
+      # Why creators work with the company: none, or 3 to 6 cards
+      field :values, "values", ["AccountOrganizationPageValuesItem"]
+      field :faq, "faq", ["AccountOrganizationPageFaqItem"]
+      field :gallery, "gallery", ["AccountOrganizationPageGalleryItem"]
+      # "As seen on": where the company was written about
+      field :press, "press", ["AccountOrganizationPagePressItem"]
+      field :contact, "contact", ["AccountOrganizationPageContactItem"]
+      # Campaigns of this organization pinned to the top of the page, in this order, while they are listed
+      field :featured_campaign_ids, "featuredCampaignIds"
+      # Which computed figures the page shows. Each appears only once there are enough records behind it
+      field :stats, "stats"
+      # A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link
+      field :video_url, "videoUrl"
+      # With the accent colour, shades the band behind the page header
+      field :secondary_color, "secondaryColor"
+      # The logo shown to visitors whose device uses a dark theme
+      field :logo_dark_url, "logoDarkUrl"
+      # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+      field :cover_focus, "coverFocus", "AccountOrganizationPageCoverFocus"
+      # A cover cropped for phones, shown in place of the cover on screens narrower than 640 px
+      field :cover_mobile_url, "coverMobileUrl"
+      field :theme, "theme", "AccountOrganizationPageTheme"
+      field :seo, "seo", "AccountOrganizationPageSeo"
+      # Brand guidelines, shown on the company page and linked from every campaign's brief
+      field :guidelines, "guidelines", "AccountOrganizationPageGuidelines"
+    end
+
+    class AccountOrganizationPageContactItem < Model
+      # Like Email or Discord
+      field :label, "label"
+      # An email address or a link
+      field :value, "value"
+    end
+
+    # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+    class AccountOrganizationPageCoverFocus < Model
+      field :x, "x"
+      field :y, "y"
+    end
+
+    class AccountOrganizationPageFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class AccountOrganizationPageGalleryItem < Model
+      field :type, "type"
+      # An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or TikTok link
+      field :url, "url"
+      field :caption, "caption"
+    end
+
+    # Brand guidelines, shown on the company page and linked from every campaign's brief
+    class AccountOrganizationPageGuidelines < Model
+      field :dos, "dos"
+      field :donts, "donts"
+      field :approved_claims, "approvedClaims"
+      field :banned_claims, "bannedClaims"
+    end
+
+    class AccountOrganizationPagePressItem < Model
+      field :name, "name"
+      field :url, "url"
+      field :logo_url, "logoUrl"
+    end
+
+    class AccountOrganizationPageSections < Model
+      # Sections in the order the page shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the page leaves out. `campaigns` is always shown
+      field :hidden, "hidden"
+    end
+
+    class AccountOrganizationPageSeo < Model
+      field :title, "title"
+      field :description, "description"
+      # The picture a shared link shows; the cover otherwise
+      field :image_url, "imageUrl"
+      # Asks search engines not to list the company page
+      field :noindex, "noindex"
+    end
+
+    class AccountOrganizationPageTheme < Model
+      # Corners of the page's buttons: rounded, pill or square
+      field :buttons, "buttons"
+      # How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or caps (capitals)
+      field :headings, "headings"
+    end
+
+    class AccountOrganizationPageValuesItem < Model
+      field :icon, "icon"
+      field :title, "title"
+      field :text, "text"
+    end
+
+    # A domain check that was started; `verifiedAt` says whether it passed
+    class AccountOrganizationVerification < Model
+      field :method, "method"
+      field :domain, "domain"
+      field :token, "token"
     end
 
     class AdCodeBoard < Model
@@ -247,15 +355,19 @@ module Clickambassador
       field :status, "status"
       field :sandbox, "sandbox"
       field :access_mode, "accessMode"
+      field :listed, "listed"
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :platforms, "platforms"
       field :industry, "industry"
-      field :eligibility, "eligibility"
-      # Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server
+      # Who may join. Every field is optional; an empty object lets anyone in
+      field :eligibility, "eligibility", "CampaignEligibility"
+      # Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server
       field :config, "config"
-      field :brief, "brief"
-      field :presentation, "presentation"
+      # The creative brief creators work from. Publishing needs `objective`
+      field :brief, "brief", "CampaignBrief"
+      # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+      field :presentation, "presentation", "CampaignPresentation"
       field :currency, "currency"
       field :budget_cents, "budgetCents"
       field :earned_cents, "earnedCents"
@@ -269,6 +381,42 @@ module Clickambassador
       field :published_at, "publishedAt"
       field :terms_version, "termsVersion"
       field :created_at, "createdAt"
+    end
+
+    # The creative brief creators work from. Publishing needs `objective`
+    class CampaignBrief < Model
+      # Required to publish. What the content should achieve
+      field :objective, "objective"
+      # Key points to get across
+      field :messaging, "messaging"
+      # Accounts or names every publication must mention
+      field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
+      # Hashtags every publication must carry
+      field :hashtags, "hashtags"
+      # Things creators must not say
+      field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
+      field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
+      # Captions, format, watermark and similar rules
+      field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
+      field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
+      field :disclosure, "disclosure"
+      # How and when to post
+      field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
+      field :example_urls, "exampleUrls"
     end
 
     class CampaignBudget < Model
@@ -318,13 +466,33 @@ module Clickambassador
     end
 
     class CampaignDiffChangesItem < Model
-      # `name`, or `config.cpmCents` for a field of an object
+      # `name`, or `config.cpmCents` for a field of an object; deeper with `partial`, like `config.cpmCentsByPlatform.tiktok`
       field :path, "path"
       # On the campaign now; null when absent
       field :from, "from"
       # In the document; null when absent
       field :to, "to"
       field :via, "via"
+    end
+
+    # Who may join. Every field is optional; an empty object lets anyone in
+    class CampaignEligibility < Model
+      # ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+      field :countries, "countries"
+      # Platforms a creator needs a connected account on; empty means the campaign's platforms
+      field :platforms, "platforms"
+      # Followers needed on one connected account; 0, null or absent means no minimum
+      field :min_followers, "minFollowers"
+      # Category slugs from public.categories.list the creator must work in; empty means any
+      field :categories, "categories"
+      # Only creators with a verified social account
+      field :require_verified_account, "requireVerifiedAccount"
+      # Public campaigns: hold joiners until a member approves them
+      field :require_approval, "requireApproval"
+      # Application campaigns: accept eligible applicants without review
+      field :auto_approve, "autoApprove"
+      # The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit
+      field :max_active_creators, "maxActiveCreators"
     end
 
     class CampaignFinancials < Model
@@ -365,6 +533,10 @@ module Clickambassador
       field :sections, "sections", "CampaignListingSections"
       # The language the listing's own text is written in
       field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
       # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
       field :translations, "translations"
       field :cover_url, "coverUrl"
@@ -393,6 +565,49 @@ module Clickambassador
     end
 
     class CampaignListingSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
+    # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+    class CampaignPresentation < Model
+      field :sections, "sections", "CampaignPresentationSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
+      field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
+      field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
+      field :highlights, "highlights"
+      field :faq, "faq", ["CampaignPresentationFaqItem"]
+      field :questions, "questions", ["CampaignPresentationQuestionsItem"]
+      field :welcome_message, "welcomeMessage"
+      field :perks, "perks"
+    end
+
+    class CampaignPresentationFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class CampaignPresentationQuestionsItem < Model
+      field :id, "id"
+      field :label, "label"
+      field :type, "type"
+      field :options, "options"
+      field :required, "required"
+    end
+
+    class CampaignPresentationSections < Model
       # Sections in the order the listing shows them; ones left out follow in the usual order
       field :order, "order"
       # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
@@ -476,15 +691,19 @@ module Clickambassador
       field :status, "status"
       field :sandbox, "sandbox"
       field :access_mode, "accessMode"
+      field :listed, "listed"
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :platforms, "platforms"
       field :industry, "industry"
-      field :eligibility, "eligibility"
-      # Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server
+      # Who may join. Every field is optional; an empty object lets anyone in
+      field :eligibility, "eligibility", "CampaignsCancelResultEligibility"
+      # Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server
       field :config, "config"
-      field :brief, "brief"
-      field :presentation, "presentation"
+      # The creative brief creators work from. Publishing needs `objective`
+      field :brief, "brief", "CampaignsCancelResultBrief"
+      # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+      field :presentation, "presentation", "CampaignsCancelResultPresentation"
       field :currency, "currency"
       field :budget_cents, "budgetCents"
       field :earned_cents, "earnedCents"
@@ -502,6 +721,105 @@ module Clickambassador
       field :refund, "refund", "CampaignsCancelResultRefund"
     end
 
+    # The creative brief creators work from. Publishing needs `objective`
+    class CampaignsCancelResultBrief < Model
+      # Required to publish. What the content should achieve
+      field :objective, "objective"
+      # Key points to get across
+      field :messaging, "messaging"
+      # Accounts or names every publication must mention
+      field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
+      # Hashtags every publication must carry
+      field :hashtags, "hashtags"
+      # Things creators must not say
+      field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
+      field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
+      # Captions, format, watermark and similar rules
+      field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
+      field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
+      field :disclosure, "disclosure"
+      # How and when to post
+      field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
+      field :example_urls, "exampleUrls"
+    end
+
+    # Who may join. Every field is optional; an empty object lets anyone in
+    class CampaignsCancelResultEligibility < Model
+      # ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+      field :countries, "countries"
+      # Platforms a creator needs a connected account on; empty means the campaign's platforms
+      field :platforms, "platforms"
+      # Followers needed on one connected account; 0, null or absent means no minimum
+      field :min_followers, "minFollowers"
+      # Category slugs from public.categories.list the creator must work in; empty means any
+      field :categories, "categories"
+      # Only creators with a verified social account
+      field :require_verified_account, "requireVerifiedAccount"
+      # Public campaigns: hold joiners until a member approves them
+      field :require_approval, "requireApproval"
+      # Application campaigns: accept eligible applicants without review
+      field :auto_approve, "autoApprove"
+      # The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit
+      field :max_active_creators, "maxActiveCreators"
+    end
+
+    # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+    class CampaignsCancelResultPresentation < Model
+      field :sections, "sections", "CampaignsCancelResultPresentationSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
+      field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
+      field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
+      field :highlights, "highlights"
+      field :faq, "faq", ["CampaignsCancelResultPresentationFaqItem"]
+      field :questions, "questions", ["CampaignsCancelResultPresentationQuestionsItem"]
+      field :welcome_message, "welcomeMessage"
+      field :perks, "perks"
+    end
+
+    class CampaignsCancelResultPresentationFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class CampaignsCancelResultPresentationQuestionsItem < Model
+      field :id, "id"
+      field :label, "label"
+      field :type, "type"
+      field :options, "options"
+      field :required, "required"
+    end
+
+    class CampaignsCancelResultPresentationSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
     # Present when `refund` was true
     class CampaignsCancelResultRefund < Model
       # Sent back in this call (in a dry run: what would be)
@@ -510,8 +828,19 @@ module Clickambassador
       field :route, "route"
       # Still set aside for earnings recorded and not yet paid; not refunded
       field :reserved_cents, "reservedCents"
+      # What the payment provider answered for each payment refunded: its refund id and status. Absent in a dry run and when the refund could not be sent; empty for test money
+      field :refunds, "refunds", ["CampaignsCancelResultRefundRefundsItem"]
       # The campaign is cancelled but the refund could not be sent now; it is retried by itself
       field :error, "error"
+    end
+
+    class CampaignsCancelResultRefundRefundsItem < Model
+      # The provider's id of the refund (Stripe: re_...)
+      field :provider_refund_id, "providerRefundId"
+      # As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`, `requires_action`, `failed` or `canceled`. It is not updated afterwards
+      field :status, "status"
+      # Integer cents sent back to that payment
+      field :amount_cents, "amountCents"
     end
 
     class CampaignsCompensationDescribeResult < Model
@@ -535,6 +864,8 @@ module Clickambassador
 
     class CampaignsGetResult < Model
       field :campaign, "campaign", "Campaign"
+      # On an ambassador campaign: the listed clipping campaign that enters its creators in this program (campaigns.referral.link). While set, the marketplace shows this program inside that campaign and not as its own card; its address still opens. Null otherwise
+      field :part_of, "partOf"
       field :brand, "brand", "Brand"
       field :budget, "budget", "CampaignsGetResultBudget"
       # Participant count per participation status; statuses with none are absent
@@ -569,15 +900,19 @@ module Clickambassador
       field :status, "status"
       field :sandbox, "sandbox"
       field :access_mode, "accessMode"
+      field :listed, "listed"
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :platforms, "platforms"
       field :industry, "industry"
-      field :eligibility, "eligibility"
-      # Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server
+      # Who may join. Every field is optional; an empty object lets anyone in
+      field :eligibility, "eligibility", "CampaignsReferralLinkResultEligibility"
+      # Compensation and program settings, by campaign type. A connected program's credentials are reduced to their kind; secrets never leave the server
       field :config, "config"
-      field :brief, "brief"
-      field :presentation, "presentation"
+      # The creative brief creators work from. Publishing needs `objective`
+      field :brief, "brief", "CampaignsReferralLinkResultBrief"
+      # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+      field :presentation, "presentation", "CampaignsReferralLinkResultPresentation"
       field :currency, "currency"
       field :budget_cents, "budgetCents"
       field :earned_cents, "earnedCents"
@@ -597,9 +932,119 @@ module Clickambassador
       field :already_in, "alreadyIn"
     end
 
+    # The creative brief creators work from. Publishing needs `objective`
+    class CampaignsReferralLinkResultBrief < Model
+      # Required to publish. What the content should achieve
+      field :objective, "objective"
+      # Key points to get across
+      field :messaging, "messaging"
+      # Accounts or names every publication must mention
+      field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
+      # Hashtags every publication must carry
+      field :hashtags, "hashtags"
+      # Things creators must not say
+      field :prohibited_claims, "prohibitedClaims"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
+      field :angles, "angles"
+      # How long a clip should be, like 15 to 45 seconds
+      field :length_guidance, "lengthGuidance"
+      # Shortest clip accepted, in seconds; drafts are checked against it
+      field :min_seconds, "minSeconds"
+      # Longest clip accepted, in seconds; drafts are checked against it
+      field :max_seconds, "maxSeconds"
+      # The frame a clip must have; drafts are checked against it
+      field :aspect_ratio, "aspectRatio"
+      # Captions, format, watermark and similar rules
+      field :editing_requirements, "editingRequirements"
+      # A note per platform, keyed by platform name
+      field :platform_notes, "platformNotes"
+      # The ad disclosure creators must use, like #ad
+      field :disclosure, "disclosure"
+      # How and when to post
+      field :publication_instructions, "publicationInstructions"
+      # Links to content that shows the style wanted
+      field :example_urls, "exampleUrls"
+    end
+
+    # Who may join. Every field is optional; an empty object lets anyone in
+    class CampaignsReferralLinkResultEligibility < Model
+      # ISO 3166-1 alpha-2 codes creators must be in; empty means worldwide
+      field :countries, "countries"
+      # Platforms a creator needs a connected account on; empty means the campaign's platforms
+      field :platforms, "platforms"
+      # Followers needed on one connected account; 0, null or absent means no minimum
+      field :min_followers, "minFollowers"
+      # Category slugs from public.categories.list the creator must work in; empty means any
+      field :categories, "categories"
+      # Only creators with a verified social account
+      field :require_verified_account, "requireVerifiedAccount"
+      # Public campaigns: hold joiners until a member approves them
+      field :require_approval, "requireApproval"
+      # Application campaigns: accept eligible applicants without review
+      field :auto_approve, "autoApprove"
+      # The most creators the campaign holds at once (accepted or suspended). A creator who would get in while it is full is `waitlisted`, and the one waiting longest takes the next seat that frees; null or absent: no limit
+      field :max_active_creators, "maxActiveCreators"
+    end
+
+    # The listing: cover, gallery, highlights, FAQ, application questions and perks (campaigns.listing.update)
+    class CampaignsReferralLinkResultPresentation < Model
+      field :sections, "sections", "CampaignsReferralLinkResultPresentationSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
+      field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
+      field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
+      field :highlights, "highlights"
+      field :faq, "faq", ["CampaignsReferralLinkResultPresentationFaqItem"]
+      field :questions, "questions", ["CampaignsReferralLinkResultPresentationQuestionsItem"]
+      field :welcome_message, "welcomeMessage"
+      field :perks, "perks"
+    end
+
+    class CampaignsReferralLinkResultPresentationFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class CampaignsReferralLinkResultPresentationQuestionsItem < Model
+      field :id, "id"
+      field :label, "label"
+      field :type, "type"
+      field :options, "options"
+      field :required, "required"
+    end
+
+    class CampaignsReferralLinkResultPresentationSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
     class CampaignsRefundResult < Model
       # Integer cents
       field :refunded_cents, "refundedCents"
+      # One entry per card or bank payment refunded at the payment provider, newest payment first. Empty for test money and when nothing was sent
+      field :refunds, "refunds", ["CampaignsRefundResultRefundsItem"]
+    end
+
+    class CampaignsRefundResultRefundsItem < Model
+      # The provider's id of the refund (Stripe: re_...)
+      field :provider_refund_id, "providerRefundId"
+      # As the provider reported it when the refund was made: Stripe says `pending`, `succeeded`, `requires_action`, `failed` or `canceled`. It is not updated afterwards
+      field :status, "status"
+      # Integer cents sent back to that payment
+      field :amount_cents, "amountCents"
     end
 
     class ClipFunnel < Model
@@ -974,6 +1419,8 @@ module Clickambassador
       field :presentation, "presentation", "CreatorCampaignOfferPresentation"
       # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
       field :stats, "stats", "CreatorCampaignOfferStats"
+      # False: the business keeps the campaign out of lists and search; it opens by its id only
+      field :listed, "listed"
       # The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
       field :locale, "locale"
       # The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section
@@ -1075,6 +1522,10 @@ module Clickambassador
       field :sections, "sections", "CreatorCampaignOfferPresentationSections"
       # The language the listing's own text is written in
       field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
       # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
       field :translations, "translations"
       field :cover_url, "coverUrl"
@@ -1814,7 +2265,7 @@ module Clickambassador
     class CreatorProfileAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
-      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      # Present when the figures were checked: `manual` by Click Ambassador against the creator's own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported figures.
       field :verified, "verified"
       # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
       field :as_of, "asOf"
@@ -2330,7 +2781,7 @@ module Clickambassador
     class CreatorSearchResultAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
-      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      # Present when the figures were checked: `manual` by Click Ambassador against the creator's own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported figures.
       field :verified, "verified"
       # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
       field :as_of, "asOf"
@@ -2365,13 +2816,9 @@ module Clickambassador
       field :ownership_proof, "ownershipProof"
       # The code to paste into the account's public bio, once verification was started
       field :verification_code, "verificationCode"
-      # A proof by code lasts 90 days: after this the account is unverified until proven again. Null for sign-in and unverified accounts
+      # A proof by code lasts 90 days: after this the account is unverified until proven again. Null for unverified accounts
       field :verify_again_by, "verifyAgainBy"
-      # When a code was last sent to the account by direct message; null when none is waiting
-      field :message_code_sent_at, "messageCodeSentAt"
       field :created_at, "createdAt"
-      # The creator signed in with the platform, so its own numbers can be read
-      field :oauth_connected, "oauthConnected"
     end
 
     class CreatorTask < Model
@@ -2549,6 +2996,8 @@ module Clickambassador
       field :files, "files", ["ExportResultFilesItem"]
       # For `bucket`
       field :pushed, "pushed", "ExportResultPushed"
+      # For `bigquery`
+      field :loaded, "loaded", "ExportResultLoaded"
     end
 
     class ExportResultFilesItem < Model
@@ -2556,6 +3005,22 @@ module Clickambassador
       # GET it before `expiresAt`
       field :url, "url"
       field :expires_at, "expiresAt"
+    end
+
+    # For `bigquery`
+    class ExportResultLoaded < Model
+      field :project_id, "projectId"
+      field :dataset, "dataset"
+      # One per dataset that has rows; a dataset without rows is not loaded
+      field :tables, "tables", ["ExportResultLoadedTablesItem"]
+    end
+
+    class ExportResultLoadedTablesItem < Model
+      field :table, "table"
+      # The BigQuery load job
+      field :job_id, "jobId"
+      # The job's state when read once after it was started: PENDING, RUNNING or DONE
+      field :state, "state"
     end
 
     # For `bucket`
@@ -3250,6 +3715,8 @@ module Clickambassador
       field :presentation, "presentation", "PublicCampaignPresentation"
       # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
       field :stats, "stats", "PublicCampaignStats"
+      # False: the business keeps the campaign out of lists and search; it opens by its id only
+      field :listed, "listed"
       # The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
       field :locale, "locale"
       # The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section
@@ -3370,6 +3837,10 @@ module Clickambassador
       field :sections, "sections", "PublicCampaignPresentationSections"
       # The language the listing's own text is written in
       field :language, "language"
+      # The listing's title on cards and the campaign page, in place of the campaign name
+      field :headline, "headline"
+      # The listing's description on cards and the campaign page, in place of the campaign description
+      field :summary, "summary"
       # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
       field :translations, "translations"
       field :cover_url, "coverUrl"
@@ -3619,7 +4090,7 @@ module Clickambassador
     class PublicCreatorAudience < Model
       # Percent of the audience per country, five at most
       field :countries, "countries"
-      # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
+      # Present when the figures were checked: `manual` by Click Ambassador against the creator's own platform analytics, `youtube` read from YouTube channel analytics earlier. Absent on self-reported figures.
       field :verified, "verified"
       # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
       field :as_of, "asOf"
@@ -3952,6 +4423,8 @@ module Clickambassador
       field :digest, "digest", "ReportingSettingsDigest"
       # The organization's own bucket for the weekly data push; null when none. The secret key is never returned
       field :export_bucket, "exportBucket", "ReportingSettingsExportBucket"
+      # The organization's BigQuery dataset for the weekly load; null when none. The service account's key is never returned
+      field :export_bigquery, "exportBigquery", "ReportingSettingsExportBigquery"
     end
 
     class ReportingSettingsDigest < Model
@@ -3959,6 +4432,17 @@ module Clickambassador
       field :hour_utc, "hourUtc"
       field :last_sent_day, "lastSentDay"
       # Why the last digest was not delivered; null after a delivery
+      field :last_error, "lastError"
+    end
+
+    class ReportingSettingsExportBigquery < Model
+      field :project_id, "projectId"
+      field :dataset, "dataset"
+      # The service account that loads the data
+      field :client_email, "clientEmail"
+      # The Monday of the last week loaded
+      field :last_pushed_week, "lastPushedWeek"
+      # Why the last load failed; null after a success
       field :last_error, "lastError"
     end
 
@@ -4170,19 +4654,6 @@ module Clickambassador
       # True: the platform reported the follower count. False: the creator typed it in
       field :followers_verified, "followersVerified"
       field :ownership_verified, "ownershipVerified"
-    end
-
-    class SocialAccountsConnectStartResult < Model
-      # Open in a browser; a human must complete the sign-in
-      field :url, "url"
-    end
-
-    class SocialAccountsMessageCodeConfirmResult < Model
-      field :verified, "verified"
-    end
-
-    class SocialAccountsMessageCodeSendResult < Model
-      field :sent, "sent"
     end
 
     class SocialAccountsRemoveResult < Model

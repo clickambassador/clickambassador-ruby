@@ -19,7 +19,7 @@ From GitHub, today:
 
 ```ruby
 # Gemfile
-gem "clickambassador", git: "https://github.com/clickambassador/clickambassador-ruby", tag: "v0.1.2"
+gem "clickambassador", git: "https://github.com/clickambassador/clickambassador-ruby", tag: "v0.1.3"
 ```
 
 From RubyGems, once published:
@@ -256,7 +256,7 @@ Bump `lib/clickambassador/version.rb`, add the section to `CHANGELOG.md`, tag `v
 workflow tests, builds the gem, attests its build provenance and attaches it to a GitHub release. Verify a download:
 
 ```sh
-gh attestation verify clickambassador-0.1.2.gem --repo clickambassador/clickambassador-ruby
+gh attestation verify clickambassador-0.1.3.gem --repo clickambassador/clickambassador-ruby
 ```
 
 Publishing to RubyGems is off until the owner sets it up, once:
