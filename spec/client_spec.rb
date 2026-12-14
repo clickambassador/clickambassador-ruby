@@ -96,7 +96,7 @@ RSpec.describe Clickambassador::Client do
 
     expect(client.raw_request("campaigns.publish", id: "c1", dry_run: true).dry_run?).to be(true)
     expect(transport.calls.first[:url]).to end_with("/campaigns/c1/publish?dry_run=true")
-    expect { client.campaigns.pause(id: "c1", dry_run: true) }.to raise_error(ArgumentError, /dry_run/)
+    expect { client.campaigns.refund(id: "c1", dry_run: true) }.to raise_error(ArgumentError, /dry_run/)
   end
 
   it "walks every page of each pagination style" do

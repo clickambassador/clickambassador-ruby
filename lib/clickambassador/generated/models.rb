@@ -9,6 +9,7 @@ module Clickambassador
       field :kind, "kind"
       field :name, "name"
       field :slug, "slug"
+      field :previous_slugs, "previousSlugs"
       field :website, "website"
       field :industry, "industry"
       field :description, "description"
@@ -17,6 +18,8 @@ module Clickambassador
       field :tagline, "tagline"
       field :accent_color, "accentColor"
       field :featured_campaign_id, "featuredCampaignId"
+      field :page, "page"
+      field :verification, "verification"
       field :country, "country"
       field :contact_email, "contactEmail"
       field :platform_fee_bps, "platformFeeBps"
@@ -26,6 +29,39 @@ module Clickambassador
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
       field :role, "role"
+    end
+
+    class AdCodeBoard < Model
+      field :counts, "counts", "AdCodeBoardCounts"
+      field :clips, "clips", ["AdCodeRow"]
+    end
+
+    class AdCodeBoardCounts < Model
+      field :missing, "missing"
+      field :received, "received"
+      field :expiring, "expiring"
+      field :expired, "expired"
+      field :used, "used"
+    end
+
+    class AdCodeRow < Model
+      field :id, "id"
+      field :campaign_id, "campaignId"
+      field :campaign_name, "campaignName"
+      field :creator_id, "creatorId"
+      field :creator_name, "creatorName"
+      field :creator_username, "creatorUsername"
+      field :platform, "platform"
+      field :url, "url"
+      field :views, "views"
+      field :verified_at, "verifiedAt"
+      # `missing`: verified, no code yet. `received`: a code, not used. `expiring`: its end date is within 7 days. `expired`: past it. `used`: marked as put into an ad
+      field :status, "status"
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      field :ad_code_used_at, "adCodeUsedAt"
+      field :ad_code_reminded_at, "adCodeRemindedAt"
     end
 
     class AmbassadorPerformance < Model
@@ -88,6 +124,28 @@ module Clickambassador
       field :conversions, "conversions"
     end
 
+    class AngleTotals < Model
+      # The angle's id; null: clips that named none
+      field :angle, "angle"
+      field :name, "name"
+      # The angle's own rate, when it has one
+      field :cpm_percent, "cpmPercent"
+      field :publications, "publications"
+      field :views, "views"
+      # The sum of these clips' `settledCents`
+      field :settled_cents, "settledCents"
+      # The angle's clips that named the hook they open with, per hook, most viewed first
+      field :hooks, "hooks", ["AngleTotalsHooksItem"]
+    end
+
+    class AngleTotalsHooksItem < Model
+      field :hook, "hook"
+      field :publications, "publications"
+      field :views, "views"
+      # Integer cents
+      field :settled_cents, "settledCents"
+    end
+
     class ApiToken < Model
       field :id, "id"
       field :user_id, "userId"
@@ -113,6 +171,8 @@ module Clickambassador
       field :url, "url"
       field :access, "access"
       field :usage_notes, "usageNotes"
+      field :angle_id, "angleId"
+      field :platform, "platform"
       field :uploaded_by, "uploadedBy"
       field :created_at, "createdAt"
     end
@@ -201,8 +261,13 @@ module Clickambassador
       field :earned_cents, "earnedCents"
       field :paid_cents, "paidCents"
       field :moderation_note, "moderationNote"
+      # Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did; `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every other status; a campaign out of money is `budget_exhausted`, not paused
+      field :paused_reason, "pausedReason"
+      # The user who paused it; null when it was paused automatically
+      field :paused_by, "pausedBy"
       field :created_by, "createdBy"
       field :published_at, "publishedAt"
+      field :terms_version, "termsVersion"
       field :created_at, "createdAt"
     end
 
@@ -221,6 +286,10 @@ module Clickambassador
       # Money paid in and not refunded
       field :funded_cents, "fundedCents"
       field :needs_budget, "needsBudget"
+      # Average charged to the budget per day over the last 7 days; null without enough history
+      field :daily_spend_cents, "dailySpendCents"
+      # When the remaining budget runs out at dailySpendCents; null when unknown or not active
+      field :forecast_exhausted_at, "forecastExhaustedAt"
     end
 
     class CampaignDefaults < Model
@@ -238,6 +307,24 @@ module Clickambassador
       field :min_followers, "minFollowers"
       field :require_verified_account, "requireVerifiedAccount"
       field :require_approval, "requireApproval"
+    end
+
+    class CampaignDiff < Model
+      field :campaign_id, "campaignId"
+      field :status, "status"
+      # True when the document changes nothing
+      field :same, "same"
+      field :changes, "changes", ["CampaignDiffChangesItem"]
+    end
+
+    class CampaignDiffChangesItem < Model
+      # `name`, or `config.cpmCents` for a field of an object
+      field :path, "path"
+      # On the campaign now; null when absent
+      field :from, "from"
+      # In the document; null when absent
+      field :to, "to"
+      field :via, "via"
     end
 
     class CampaignFinancials < Model
@@ -261,9 +348,30 @@ module Clickambassador
       field :platform_fee_cents, "platformFeeCents"
     end
 
+    class CampaignFunnel < Model
+      field :campaign_id, "campaignId"
+      field :currency, "currency"
+      # The linked referral program (`config.referralCampaignId`); null without one, and then no clip has a referral link
+      field :referral_campaign_id, "referralCampaignId"
+      # Whether sign-ups, paying customers and revenue are known per clip. True where Click Ambassador attributes the customers itself (a program on another platform, reported with the click id). For a Referalli program, which attributes customers itself: true once its first referred customer has been read back with the clip they came through (the clip id travels as the link's sub-ID and is read from the referral's attribution journey, within the hour); until then only views and clicks are per clip
+      field :customers_by_clip, "customersByClip"
+      field :totals, "totals", "FunnelGroup"
+      field :by_creator, "byCreator", ["FunnelGroup"]
+      field :by_angle, "byAngle", ["FunnelGroup"]
+      field :by_platform, "byPlatform", ["FunnelGroup"]
+    end
+
     class CampaignListing < Model
+      field :sections, "sections", "CampaignListingSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
       field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
       field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
       field :highlights, "highlights"
       field :faq, "faq", ["CampaignListingFaqItem"]
       field :questions, "questions", ["CampaignListingQuestionsItem"]
@@ -282,6 +390,35 @@ module Clickambassador
       field :type, "type"
       field :options, "options"
       field :required, "required"
+    end
+
+    class CampaignListingSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
+    class CampaignReportRow < Model
+      field :campaign_id, "campaignId"
+      field :name, "name"
+      field :type, "type"
+      field :status, "status"
+      field :currency, "currency"
+      # Charged to the budget in the range
+      field :spend_cents, "spendCents"
+      # Gained in the range, on verified clips
+      field :views, "views"
+      field :clips, "clips"
+      field :creators, "creators"
+      # Referral clicks; null when none were recorded in the range
+      field :clicks, "clicks"
+      # Pending and approved
+      field :conversions, "conversions"
+      # Integer cents
+      field :revenue_cents, "revenueCents"
+      # Integer cents
+      field :commission_cents, "commissionCents"
     end
 
     class CampaignSummary < Model
@@ -304,6 +441,77 @@ module Clickambassador
       field :views, "views"
       # Attributed conversions, pending or approved
       field :conversions, "conversions"
+    end
+
+    class CampaignTermsVersion < Model
+      field :id, "id"
+      field :campaign_id, "campaignId"
+      field :version, "version"
+      # The whole campaign config as of this version
+      field :config, "config"
+      # `initial`: the terms the campaign was published with. `edit`: changed while nobody had joined. `raise`: better for creators, in force at once. `cut`: in force after its notice period
+      field :kind, "kind"
+      # Each changed field, before and after
+      field :changes, "changes"
+      field :effective_at, "effectiveAt"
+      field :applied_at, "appliedAt"
+      field :created_by, "createdBy"
+      field :created_at, "createdAt"
+    end
+
+    class CampaignsBudgetLowerResult < Model
+      # What the budget dropped by
+      field :lowered_cents, "loweredCents"
+      # What was sent back to the payment methods
+      field :refunded_cents, "refundedCents"
+    end
+
+    class CampaignsCancelResult < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :brand_id, "brandId"
+      field :type, "type"
+      field :name, "name"
+      field :description, "description"
+      field :status, "status"
+      field :sandbox, "sandbox"
+      field :access_mode, "accessMode"
+      field :starts_at, "startsAt"
+      field :ends_at, "endsAt"
+      field :platforms, "platforms"
+      field :industry, "industry"
+      field :eligibility, "eligibility"
+      # Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server
+      field :config, "config"
+      field :brief, "brief"
+      field :presentation, "presentation"
+      field :currency, "currency"
+      field :budget_cents, "budgetCents"
+      field :earned_cents, "earnedCents"
+      field :paid_cents, "paidCents"
+      field :moderation_note, "moderationNote"
+      # Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did; `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every other status; a campaign out of money is `budget_exhausted`, not paused
+      field :paused_reason, "pausedReason"
+      # The user who paused it; null when it was paused automatically
+      field :paused_by, "pausedBy"
+      field :created_by, "createdBy"
+      field :published_at, "publishedAt"
+      field :terms_version, "termsVersion"
+      field :created_at, "createdAt"
+      # Present when `refund` was true
+      field :refund, "refund", "CampaignsCancelResultRefund"
+    end
+
+    # Present when `refund` was true
+    class CampaignsCancelResultRefund < Model
+      # Sent back in this call (in a dry run: what would be)
+      field :refunded_cents, "refundedCents"
+      # `original_payment_method`: back to the cards or bank payments that funded it, newest first. `test_money`: a sandbox or development payment, nothing real moves. `none`: nothing was paid in (an invoiced campaign, or no payment)
+      field :route, "route"
+      # Still set aside for earnings recorded and not yet paid; not refunded
+      field :reserved_cents, "reservedCents"
+      # The campaign is cancelled but the refund could not be sent now; it is retried by itself
+      field :error, "error"
     end
 
     class CampaignsCompensationDescribeResult < Model
@@ -351,9 +559,111 @@ module Clickambassador
       field :repaired, "repaired"
     end
 
+    class CampaignsReferralLinkResult < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :brand_id, "brandId"
+      field :type, "type"
+      field :name, "name"
+      field :description, "description"
+      field :status, "status"
+      field :sandbox, "sandbox"
+      field :access_mode, "accessMode"
+      field :starts_at, "startsAt"
+      field :ends_at, "endsAt"
+      field :platforms, "platforms"
+      field :industry, "industry"
+      field :eligibility, "eligibility"
+      # Compensation and program settings. A connected program's credentials are reduced to their kind; secrets never leave the server
+      field :config, "config"
+      field :brief, "brief"
+      field :presentation, "presentation"
+      field :currency, "currency"
+      field :budget_cents, "budgetCents"
+      field :earned_cents, "earnedCents"
+      field :paid_cents, "paidCents"
+      field :moderation_note, "moderationNote"
+      # Why a `paused` campaign is paused: `manual` (a member paused it), `moderation` (Click Ambassador did; `moderationNote` says why), `payment_failed` (an invoice of the organization is overdue). Null in every other status; a campaign out of money is `budget_exhausted`, not paused
+      field :paused_reason, "pausedReason"
+      # The user who paused it; null when it was paused automatically
+      field :paused_by, "pausedBy"
+      field :created_by, "createdBy"
+      field :published_at, "publishedAt"
+      field :terms_version, "termsVersion"
+      field :created_at, "createdAt"
+      # Creators entered in the referral program by this call
+      field :entered, "entered"
+      # Active creators who were in the program already, or could not be entered (no longer a creator)
+      field :already_in, "alreadyIn"
+    end
+
     class CampaignsRefundResult < Model
       # Integer cents
       field :refunded_cents, "refundedCents"
+    end
+
+    class ClipFunnel < Model
+      field :campaign_id, "campaignId"
+      field :currency, "currency"
+      # The linked referral program (`config.referralCampaignId`); null without one, and then no clip has a referral link
+      field :referral_campaign_id, "referralCampaignId"
+      # Whether sign-ups, paying customers and revenue are known per clip. True where Click Ambassador attributes the customers itself (a program on another platform, reported with the click id). For a Referalli program, which attributes customers itself: true once its first referred customer has been read back with the clip they came through (the clip id travels as the link's sub-ID and is read from the referral's attribution journey, within the hour); until then only views and clicks are per clip
+      field :customers_by_clip, "customersByClip"
+      field :clips, "clips", ["ClipFunnelClipsItem"]
+    end
+
+    class ClipFunnelClipsItem < Model
+      field :publication_id, "publicationId"
+      field :url, "url"
+      field :platform, "platform"
+      field :angle, "angle"
+      field :status, "status"
+      field :submitted_at, "submittedAt"
+      field :creator_id, "creatorId"
+      field :username, "username"
+      field :display_name, "displayName"
+      field :views, "views"
+      # What the clip has earned for its views, gross
+      field :view_earnings_cents, "viewEarningsCents"
+      # The clip's own referral link, for its caption or the creator's bio: it leads where the creator's referral link leads and counts the click for this clip. Null until the creator has a referral link in the linked program
+      field :referral_url, "referralUrl"
+      # Counted clicks on the clip's link (no bots, not the creator). Null when it is not known, never a zero
+      field :clicks, "clicks"
+      # Customers who came through the clip's link. Null when it is not known, never a zero
+      field :signups, "signups"
+      # Of those, the ones who have paid. Null when it is not known, never a zero
+      field :paid_customers, "paidCustomers"
+      # Their attributed order value. Null when it is not known, never a zero
+      field :revenue_cents, "revenueCents"
+      # The creator's commission on it. Null when it is not known, never a zero
+      field :commission_cents, "commissionCents"
+      # (viewEarningsCents + commissionCents) / paidCustomers; null without a paying customer
+      field :cost_per_paid_customer_cents, "costPerPaidCustomerCents"
+    end
+
+    # Computed by Click Ambassador from its own records, never typed by the company. A figure is null while the company hides it or there are too few records behind it
+    class CompanyTrust < Model
+      # Paid out to creators, net of fees
+      field :total_paid, "totalPaid", "CompanyTrustTotalPaid"
+      field :clips_verified, "clipsVerified"
+      # What the company's verified clips earned per 1,000 views, over all of them
+      field :average_cpm, "averageCpm", "CompanyTrustAverageCpm"
+      # Median days from an earning being recorded to its payout completing
+      field :median_payout_days, "medianPayoutDays"
+      # Of drafts in campaigns that promise an answer within a time, the share a person answered within it
+      field :drafts_answered_in_sla_percent, "draftsAnsweredInSlaPercent"
+    end
+
+    class CompanyTrustAverageCpm < Model
+      # Integer cents
+      field :cents, "cents"
+      field :currency, "currency"
+    end
+
+    class CompanyTrustTotalPaid < Model
+      # Integer cents
+      field :cents, "cents"
+      field :currency, "currency"
     end
 
     class ContentDraft < Model
@@ -362,15 +672,20 @@ module Clickambassador
       field :campaign_id, "campaignId"
       field :creator_id, "creatorId"
       field :platform, "platform"
+      field :angle, "angle"
+      field :hook, "hook"
       field :status, "status"
       # Every version the creator sent with the answer it got, oldest first; the last is the current one
       field :rounds, "rounds", ["ContentDraftRoundsItem"]
-      # The current version against the brief: mentions, hashtags, disclosure, prohibited claims (word for word, and by meaning where a reader is configured), length and frame
+      # The current version against the brief: mentions (written or said), `spokenMentions` (must be said), hashtags, disclosure, prohibited claims (in the caption and in what is said, word for word, and by meaning where the organization saved an AI key), length and frame
       field :checks, "checks", ["ContentDraftChecksItem"]
+      # What is said in the current version's video, heard by our own speech-to-text; `text` is empty when nobody speaks. Null when the draft is not a video file at a public https address (a page that plays it cannot be heard)
+      field :transcript, "transcript", "ContentDraftTranscript"
       field :publication_id, "publicationId"
-      # The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile
+      # The published post compared with this draft, once; null until then. `ok: false`: the publication waits for a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`)
       field :post_match, "postMatch", "ContentDraftPostMatch"
       field :submitted_at, "submittedAt"
+      field :sla_warned_at, "slaWarnedAt"
       field :decided_at, "decidedAt"
       field :created_at, "createdAt"
       field :creator_name, "creatorName"
@@ -381,14 +696,74 @@ module Clickambassador
     class ContentDraftChecksItem < Model
       field :rule, "rule"
       field :ok, "ok"
+      field :kind, "kind"
+      # The mention, hashtag, disclosure or claim the rule is about
+      field :value, "value"
+      # Whether it is written in the caption or hashtags
+      field :caption, "caption"
+      # Whether it is said in the video; null when the video could not be heard (the draft is not a video file, or it has no sound)
+      field :transcript, "transcript"
+      # Where in the video it is said
+      field :at_seconds, "atSeconds"
     end
 
     class ContentDraftPostMatch < Model
       field :checked_at, "checkedAt"
+      # False when a check failed, true when every check that ran passed, null when none could run
       field :ok, "ok"
       field :problems, "problems"
-      # The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures
+      # The `video` check in one word; `unread`: the draft is a link to a page and not a video file
       field :frames, "frames"
+      # Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said, where the posted file can be heard
+      field :checks, "checks", "ContentDraftPostMatchChecks"
+    end
+
+    # Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said, where the posted file can be heard
+    class ContentDraftPostMatchChecks < Model
+      field :hashtags, "hashtags", "ContentDraftPostMatchChecksHashtags"
+      field :length, "length", "ContentDraftPostMatchChecksLength"
+      field :video, "video", "ContentDraftPostMatchChecksVideo"
+      field :audio, "audio", "ContentDraftPostMatchChecksAudio"
+    end
+
+    class ContentDraftPostMatchChecksAudio < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class ContentDraftPostMatchChecksHashtags < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class ContentDraftPostMatchChecksLength < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class ContentDraftPostMatchChecksVideo < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
     end
 
     class ContentDraftRoundsItem < Model
@@ -413,6 +788,18 @@ module Clickambassador
     class ContentDraftRoundsItemCommentsItem < Model
       # Where in the video, in seconds
       field :at_seconds, "atSeconds"
+      field :text, "text"
+    end
+
+    class ContentDraftTranscript < Model
+      field :language, "language"
+      field :text, "text"
+      field :segments, "segments", ["ContentDraftTranscriptSegmentsItem"]
+    end
+
+    class ContentDraftTranscriptSegmentsItem < Model
+      field :start, "start"
+      field :end, "end"
       field :text, "text"
     end
 
@@ -520,6 +907,10 @@ module Clickambassador
       field :access, "access"
       field :usage_notes, "usageNotes"
       field :can_download, "canDownload"
+      # The angle whose kit it belongs to; null: for every angle
+      field :angle_id, "angleId"
+      # The platform it is cut for; null: for any
+      field :platform, "platform"
     end
 
     class CreatorCampaignCard < Model
@@ -534,6 +925,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "CreatorCampaignCardBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -561,6 +954,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "CreatorCampaignOfferBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -573,8 +968,16 @@ module Clickambassador
       field :eligibility, "eligibility", "CreatorCampaignOfferEligibility"
       # What a creator earns. Program credentials and link templates are never included
       field :terms, "terms"
+      # A change of terms that creators were given notice of: `terms` still shows what is in force, this what changes and when. Clips submitted before `effectiveAt` keep the current terms
+      field :upcoming_terms, "upcomingTerms", "CreatorCampaignOfferUpcomingTerms"
       # Cover, gallery, highlights, FAQ, application questions and perks
       field :presentation, "presentation", "CreatorCampaignOfferPresentation"
+      # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
+      field :stats, "stats", "CreatorCampaignOfferStats"
+      # The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
+      field :locale, "locale"
+      # The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section
+      field :example_clips, "exampleClips", ["CreatorCampaignOfferExampleClipsItem"]
       field :participation, "participation", "CreatorParticipation"
       field :eligibility_check, "eligibilityCheck", "CreatorCampaignOfferEligibilityCheck"
     end
@@ -592,11 +995,13 @@ module Clickambassador
       field :messaging, "messaging"
       # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
       # Hashtags every publication must carry
       field :hashtags, "hashtags"
       # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
-      # Content angles creators can pick from, like "before and after" or "day in the life"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
@@ -622,6 +1027,16 @@ module Clickambassador
       field :slug, "slug"
       field :name, "name"
       field :verified, "verified"
+      # The company's brand guidelines (do's, don'ts, approved and banned claims) every brief is read with; null when it wrote none
+      field :guidelines, "guidelines", "CreatorCampaignOfferCompanyGuidelines"
+    end
+
+    # Brand guidelines, shown on the company page and linked from every campaign's brief
+    class CreatorCampaignOfferCompanyGuidelines < Model
+      field :dos, "dos"
+      field :donts, "donts"
+      field :approved_claims, "approvedClaims"
+      field :banned_claims, "bannedClaims"
     end
 
     class CreatorCampaignOfferEligibility < Model
@@ -639,10 +1054,34 @@ module Clickambassador
       field :reasons, "reasons"
     end
 
+    class CreatorCampaignOfferExampleClipsItem < Model
+      field :url, "url"
+      field :platform, "platform"
+      field :views, "views"
+      field :creator, "creator", "CreatorCampaignOfferExampleClipsItemCreator"
+      field :earnings, "earnings", "EarningsBand"
+      field :currency, "currency"
+    end
+
+    class CreatorCampaignOfferExampleClipsItemCreator < Model
+      field :display_name, "displayName"
+      # Null when the creator is not in the public directory
+      field :username, "username"
+      field :avatar_url, "avatarUrl"
+    end
+
     # Cover, gallery, highlights, FAQ, application questions and perks
     class CreatorCampaignOfferPresentation < Model
+      field :sections, "sections", "CreatorCampaignOfferPresentationSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
       field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
       field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
       field :highlights, "highlights"
       field :faq, "faq", ["CreatorCampaignOfferPresentationFaqItem"]
       field :questions, "questions", ["CreatorCampaignOfferPresentationQuestionsItem"]
@@ -660,6 +1099,25 @@ module Clickambassador
       field :type, "type"
       field :options, "options"
       field :required, "required"
+    end
+
+    class CreatorCampaignOfferPresentationSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
+    # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
+    class CreatorCampaignOfferStats < Model
+      field :creators, "creators"
+      field :clips, "clips"
+      field :paid_cents, "paidCents"
+    end
+
+    class CreatorCampaignOfferUpcomingTerms < Model
+      field :effective_at, "effectiveAt"
+      field :changes, "changes"
     end
 
     class CreatorCategory < Model
@@ -766,15 +1224,20 @@ module Clickambassador
       field :campaign_id, "campaignId"
       field :creator_id, "creatorId"
       field :platform, "platform"
+      field :angle, "angle"
+      field :hook, "hook"
       field :status, "status"
       # Every version sent with the answer it got, oldest first; the last is the current one
       field :rounds, "rounds", ["CreatorDraftRoundsItem"]
-      # The current version against the brief; fix what is not ok before the reviewer has to ask
+      # The current version against the brief: mentions (written or said), `spokenMentions` (must be said), hashtags, disclosure, prohibited claims (in the caption and in what is said, word for word, and by meaning where the organization saved an AI key), length and frame
       field :checks, "checks", ["CreatorDraftChecksItem"]
+      # What is said in the current version's video, heard by our own speech-to-text; `text` is empty when nobody speaks. Null when the draft is not a video file at a public https address (a page that plays it cannot be heard)
+      field :transcript, "transcript", "CreatorDraftTranscript"
       field :publication_id, "publicationId"
-      # The published post compared with this draft (hashtags, length), where the platform lets the post be read; null until then. Not ok: the publication waits for a reviewer and earns nothing meanwhile
+      # The published post compared with this draft, once; null until then. `ok: false`: the publication waits for a reviewer and earns nothing meanwhile (fraud alert `draft_mismatch`)
       field :post_match, "postMatch", "CreatorDraftPostMatch"
       field :submitted_at, "submittedAt"
+      field :sla_warned_at, "slaWarnedAt"
       field :decided_at, "decidedAt"
       field :created_at, "createdAt"
       field :creator_name, "creatorName"
@@ -785,14 +1248,74 @@ module Clickambassador
     class CreatorDraftChecksItem < Model
       field :rule, "rule"
       field :ok, "ok"
+      field :kind, "kind"
+      # The mention, hashtag, disclosure or claim the rule is about
+      field :value, "value"
+      # Whether it is written in the caption or hashtags
+      field :caption, "caption"
+      # Whether it is said in the video; null when the video could not be heard (the draft is not a video file, or it has no sound)
+      field :transcript, "transcript"
+      # Where in the video it is said
+      field :at_seconds, "atSeconds"
     end
 
     class CreatorDraftPostMatch < Model
       field :checked_at, "checkedAt"
+      # False when a check failed, true when every check that ran passed, null when none could run
       field :ok, "ok"
       field :problems, "problems"
-      # The video itself, where the platform publishes pictures of it (YouTube): `match` when those pictures are moments of the approved draft, `differ` when they are not (a problem), `unread` when the draft is a link to a page and not a video file; absent where the platform gives no pictures
+      # The `video` check in one word; `unread`: the draft is a link to a page and not a video file
       field :frames, "frames"
+      # Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said, where the posted file can be heard
+      field :checks, "checks", "CreatorDraftPostMatchChecks"
+    end
+
+    # Each comparison. `ok: null` with a `reason` means it could not run (`platform_does_not_expose_text`, `platform_does_not_expose_length`, `platform_does_not_expose_media`, `draft_is_not_a_video_file`, `draft_does_not_state_its_length`, `could_not_be_heard`, `no_speech`): never a pass. `video`: `stills_phash` compares the pictures a platform publishes of the video (YouTube) with the draft's frames, `frame_phash` the posted file itself (sandbox `videoUrl`). `audio`: `transcript` compares what is said, where the posted file can be heard
+    class CreatorDraftPostMatchChecks < Model
+      field :hashtags, "hashtags", "CreatorDraftPostMatchChecksHashtags"
+      field :length, "length", "CreatorDraftPostMatchChecksLength"
+      field :video, "video", "CreatorDraftPostMatchChecksVideo"
+      field :audio, "audio", "CreatorDraftPostMatchChecksAudio"
+    end
+
+    class CreatorDraftPostMatchChecksAudio < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class CreatorDraftPostMatchChecksHashtags < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class CreatorDraftPostMatchChecksLength < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
+    end
+
+    class CreatorDraftPostMatchChecksVideo < Model
+      field :ok, "ok"
+      field :reason, "reason"
+      field :similarity, "similarity"
+      field :method, "method"
+      field :threshold, "threshold"
+      field :draft_seconds, "draftSeconds"
+      field :post_seconds, "postSeconds"
     end
 
     class CreatorDraftRoundsItem < Model
@@ -819,6 +1342,24 @@ module Clickambassador
       # Where in the video, in seconds
       field :at_seconds, "atSeconds"
       field :text, "text"
+    end
+
+    class CreatorDraftTranscript < Model
+      field :language, "language"
+      field :text, "text"
+      field :segments, "segments", ["CreatorDraftTranscriptSegmentsItem"]
+    end
+
+    class CreatorDraftTranscriptSegmentsItem < Model
+      field :start, "start"
+      field :end, "end"
+      field :text, "text"
+    end
+
+    class CreatorField < Model
+      field :id, "id"
+      field :label, "label"
+      field :type, "type"
     end
 
     class CreatorInvitationPreview < Model
@@ -854,11 +1395,13 @@ module Clickambassador
       field :messaging, "messaging"
       # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
       # Hashtags every publication must carry
       field :hashtags, "hashtags"
       # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
-      # Content angles creators can pick from, like "before and after" or "day in the life"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
@@ -981,6 +1524,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "CreatorMarketplaceCampaignBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -1137,12 +1682,14 @@ module Clickambassador
       field :application_answers, "applicationAnswers", ["CreatorParticipationApplicationAnswersItem"]
       field :invitation_id, "invitationId"
       field :social_account_ids, "socialAccountIds"
+      field :source, "source"
       # Terms agreed with this creator that replace the campaign's, when the business set any
       field :compensation_override, "compensationOverride"
       field :referral_participant_id, "referralParticipantId"
       field :referral_code, "referralCode"
       field :referral_url, "referralUrl"
       field :accepted_at, "acceptedAt"
+      field :waitlisted_at, "waitlistedAt"
       field :created_at, "createdAt"
     end
 
@@ -1254,6 +1801,8 @@ module Clickambassador
       field :featured_account_ids, "featuredAccountIds"
       # Whether the creator appears in the public directory
       field :listed_publicly, "listedPublicly"
+      # Whether companies' public pages and campaign listings may show this creator's verified clips, with their name, the clip's views and a band of what they earned there (never the exact amount). Off unless the creator turns it on
+      field :showcase_clips, "showcaseClips"
       # Whether the Stripe payout account, if any, can receive money
       field :payouts_enabled, "payoutsEnabled"
       # Set while the platform has suspended this creator: joining, messaging and payouts are refused
@@ -1267,6 +1816,8 @@ module Clickambassador
       field :countries, "countries"
       # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
       field :verified, "verified"
+      # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
+      field :as_of, "asOf"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -1305,8 +1856,15 @@ module Clickambassador
       field :angle, "angle"
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      field :ad_code_used_at, "adCodeUsedAt"
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
       field :campaign_name, "campaignName"
       field :currency, "currency"
       # What the business may do with the clip beyond the creator's own post (the campaign's `config.rights`); null when the campaign asks for nothing
@@ -1356,8 +1914,15 @@ module Clickambassador
       field :angle, "angle"
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      field :ad_code_used_at, "adCodeUsedAt"
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     class CreatorPublicationsSubmitResult < Model
@@ -1383,8 +1948,15 @@ module Clickambassador
       field :angle, "angle"
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      field :ad_code_used_at, "adCodeUsedAt"
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     class CreatorPublicationsUpdateResult < Model
@@ -1410,8 +1982,15 @@ module Clickambassador
       field :angle, "angle"
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      field :ad_code_used_at, "adCodeUsedAt"
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # Set when this is the same video as an earlier publication: it then waits for the brand's review and earns nothing meanwhile
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     # From visible reviews
@@ -1432,6 +2011,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "CreatorRecommendedCampaignBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -1459,6 +2040,10 @@ module Clickambassador
       field :tags, "tags"
       field :source, "source"
       field :preferred_compensation, "preferredCompensation"
+      # The member who looks after this creator
+      field :owner_user_id, "ownerUserId"
+      # Values of the organization's custom fields (creator_fields.list), by field id
+      field :custom_fields, "customFields"
       field :tracked_since, "trackedSince"
       field :lists, "lists", ["CreatorRecordListsItem"]
       field :campaigns, "campaigns", ["CreatorRecordCampaignsItem"]
@@ -1649,6 +2234,18 @@ module Clickambassador
       field :occurred_at, "occurredAt"
     end
 
+    class CreatorReferrals < Model
+      field :url, "url"
+      field :invited, "invited"
+      field :bonuses, "bonuses", ["CreatorReferralsBonusesItem"]
+    end
+
+    class CreatorReferralsBonusesItem < Model
+      field :currency, "currency"
+      field :bonuses, "bonuses"
+      field :net_cents, "netCents"
+    end
+
     class CreatorRelationship < Model
       field :id, "id"
       field :org_id, "orgId"
@@ -1658,6 +2255,9 @@ module Clickambassador
       field :tags, "tags"
       field :source, "source"
       field :preferred_compensation, "preferredCompensation"
+      field :owner_user_id, "ownerUserId"
+      # Values of the organization's custom fields (creator_fields.list), by field id
+      field :custom_fields, "customFields"
       field :created_at, "createdAt"
     end
 
@@ -1732,6 +2332,8 @@ module Clickambassador
       field :countries, "countries"
       # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
       field :verified, "verified"
+      # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
+      field :as_of, "asOf"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -1763,9 +2365,49 @@ module Clickambassador
       field :ownership_proof, "ownershipProof"
       # The code to paste into the account's public bio, once verification was started
       field :verification_code, "verificationCode"
+      # A proof by code lasts 90 days: after this the account is unverified until proven again. Null for sign-in and unverified accounts
+      field :verify_again_by, "verifyAgainBy"
+      # When a code was last sent to the account by direct message; null when none is waiting
+      field :message_code_sent_at, "messageCodeSentAt"
       field :created_at, "createdAt"
       # The creator signed in with the platform, so its own numbers can be read
       field :oauth_connected, "oauthConnected"
+    end
+
+    class CreatorTask < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :creator_id, "creatorId"
+      field :title, "title"
+      field :due_at, "dueAt"
+      field :assignee_user_id, "assigneeUserId"
+      field :done_at, "doneAt"
+      field :reminded_at, "remindedAt"
+      field :created_by, "createdBy"
+      field :created_at, "createdAt"
+    end
+
+    class CreatorTaskWithCreator < Model
+      field :id, "id"
+      field :org_id, "orgId"
+      field :creator_id, "creatorId"
+      field :title, "title"
+      field :due_at, "dueAt"
+      field :assignee_user_id, "assigneeUserId"
+      field :done_at, "doneAt"
+      field :reminded_at, "remindedAt"
+      field :created_by, "createdBy"
+      field :created_at, "createdAt"
+      field :creator, "creator", "CreatorTaskWithCreatorCreator"
+    end
+
+    class CreatorTaskWithCreatorCreator < Model
+      field :username, "username"
+      field :display_name, "displayName"
+    end
+
+    class CreatorTasksDeleteResult < Model
+      field :deleted, "deleted"
     end
 
     class CreatorTrustProfile < Model
@@ -1826,6 +2468,21 @@ module Clickambassador
       field :public, "public"
     end
 
+    class CreatorsExportResult < Model
+      field :csv, "csv"
+    end
+
+    class CreatorsImportResult < Model
+      field :updated, "updated"
+      field :unmatched, "unmatched", ["CreatorsImportResultUnmatchedItem"]
+    end
+
+    class CreatorsImportResultUnmatchedItem < Model
+      # As a spreadsheet numbers it: the header is row 1
+      field :row, "row"
+      field :reason, "reason"
+    end
+
     class CreatorsSaveResult < Model
       field :saved, "saved"
     end
@@ -1833,6 +2490,23 @@ module Clickambassador
     class CreatorsSavedListResult < Model
       field :list_id, "listId"
       field :members, "members", ["CreatorListMember"]
+    end
+
+    class CreatorsSimilarResult < Model
+      field :like, "like", "CreatorsSimilarResultLike"
+      field :items, "items", ["SimilarCreator"]
+    end
+
+    class CreatorsSimilarResultLike < Model
+      field :creator_id, "creatorId"
+      field :username, "username"
+      field :display_name, "displayName"
+    end
+
+    class DatasetExport < Model
+      field :dataset, "dataset"
+      # The file's content, RFC 4180
+      field :csv, "csv"
     end
 
     class Dispute < Model
@@ -1863,6 +2537,34 @@ module Clickambassador
       field :error, "error"
     end
 
+    class EarningsBand < Model
+      # Integer cents
+      field :min_cents, "minCents"
+      # Null: no upper end
+      field :max_cents, "maxCents"
+    end
+
+    class ExportResult < Model
+      # For `link`
+      field :files, "files", ["ExportResultFilesItem"]
+      # For `bucket`
+      field :pushed, "pushed", "ExportResultPushed"
+    end
+
+    class ExportResultFilesItem < Model
+      field :dataset, "dataset"
+      # GET it before `expiresAt`
+      field :url, "url"
+      field :expires_at, "expiresAt"
+    end
+
+    # For `bucket`
+    class ExportResultPushed < Model
+      field :bucket, "bucket"
+      # The objects written
+      field :keys, "keys"
+    end
+
     class FavoritesAddResult < Model
       field :saved, "saved"
     end
@@ -1876,6 +2578,33 @@ module Clickambassador
       field :saved, "saved"
     end
 
+    class FunnelGroup < Model
+      # The creator's id, the angle or the platform; null for clips without an angle, and for the totals
+      field :key, "key"
+      # The creator's name, the angle or the platform
+      field :label, "label"
+      field :clips, "clips"
+      field :views, "views"
+      # What the clips earned for their views, gross
+      field :view_earnings_cents, "viewEarningsCents"
+      # Clicks on the clips' own referral links. Null when it is not known, never a zero
+      field :clicks, "clicks"
+      # Customers who came through them. Null when it is not known, never a zero
+      field :signups, "signups"
+      # Of those, the ones who have paid. Null when it is not known, never a zero
+      field :paid_customers, "paidCustomers"
+      # Their attributed order value. Null when it is not known, never a zero
+      field :revenue_cents, "revenueCents"
+      # The creators' commissions on it. Null when it is not known, never a zero
+      field :commission_cents, "commissionCents"
+      # viewEarningsCents plus the commissions that are known
+      field :spend_cents, "spendCents"
+      # Cost per paying customer: spendCents / paidCustomers; null without a known paying customer
+      field :cac_cents, "cacCents"
+      # Return on spend: revenueCents / spendCents (2 = two dollars of revenue per dollar spent); null while revenue is not known or nothing was spent
+      field :roas, "roas"
+    end
+
     class Invitation < Model
       field :id, "id"
       field :campaign_id, "campaignId"
@@ -1887,10 +2616,38 @@ module Clickambassador
       field :message, "message"
       field :follow_up_days, "followUpDays"
       field :follow_ups_sent, "followUpsSent"
+      field :follow_up_messages, "followUpMessages"
+      field :subject, "subject"
+      field :variant, "variant"
+      field :batch_id, "batchId"
+      field :opened_at, "openedAt"
+      field :opened_step, "openedStep"
       field :status, "status"
       field :expires_at, "expiresAt"
       field :created_by, "createdBy"
       field :created_at, "createdAt"
+    end
+
+    class InvitationSendStats < Model
+      field :batch_id, "batchId"
+      field :created_at, "createdAt"
+      field :invitations, "invitations"
+      field :variants, "variants", ["InvitationSendStatsVariantsItem"]
+    end
+
+    class InvitationSendStatsVariantsItem < Model
+      # null: the send was not split
+      field :variant, "variant"
+      field :subject, "subject"
+      field :steps, "steps", ["InvitationSendStatsVariantsItemStepsItem"]
+    end
+
+    class InvitationSendStatsVariantsItemStepsItem < Model
+      field :step, "step"
+      field :after_days, "afterDays"
+      field :sent, "sent"
+      field :opened, "opened"
+      field :accepted, "accepted"
     end
 
     class Invoice < Model
@@ -2130,6 +2887,7 @@ module Clickambassador
       field :kind, "kind"
       field :name, "name"
       field :slug, "slug"
+      field :previous_slugs, "previousSlugs"
       field :website, "website"
       field :industry, "industry"
       field :description, "description"
@@ -2139,6 +2897,8 @@ module Clickambassador
       field :accent_color, "accentColor"
       field :social_links, "socialLinks", ["OrganizationSocialLinksItem"]
       field :featured_campaign_id, "featuredCampaignId"
+      # The company page's sections, media, theme, sharing settings and brand guidelines (organization.page.update)
+      field :page, "page", "OrganizationPage"
       field :country, "country"
       field :contact_email, "contactEmail"
       field :platform_fee_bps, "platformFeeBps"
@@ -2147,6 +2907,7 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :suspended_at, "suspendedAt"
       field :created_at, "createdAt"
+      field :verification, "verification", "OrganizationVerification"
       # Whether the organization has saved its own Anthropic API key (organization.ai_key.set); the key itself is never returned
       field :ai_key_set, "aiKeySet"
       field :role, "role"
@@ -2162,6 +2923,106 @@ module Clickambassador
       field :configured, "configured"
     end
 
+    # The company page's sections, media, theme, sharing settings and brand guidelines (organization.page.update)
+    class OrganizationPage < Model
+      field :sections, "sections", "OrganizationPageSections"
+      # Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading
+      field :about, "about"
+      # Why creators work with the company: none, or 3 to 6 cards
+      field :values, "values", ["OrganizationPageValuesItem"]
+      field :faq, "faq", ["OrganizationPageFaqItem"]
+      field :gallery, "gallery", ["OrganizationPageGalleryItem"]
+      # "As seen on": where the company was written about
+      field :press, "press", ["OrganizationPagePressItem"]
+      field :contact, "contact", ["OrganizationPageContactItem"]
+      # Campaigns of this organization pinned to the top of the page, in this order, while they are listed
+      field :featured_campaign_ids, "featuredCampaignIds"
+      # Which computed figures the page shows. Each appears only once there are enough records behind it
+      field :stats, "stats"
+      # A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link
+      field :video_url, "videoUrl"
+      # With the accent colour, shades the band behind the page header
+      field :secondary_color, "secondaryColor"
+      # The logo shown to visitors whose device uses a dark theme
+      field :logo_dark_url, "logoDarkUrl"
+      # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+      field :cover_focus, "coverFocus", "OrganizationPageCoverFocus"
+      # A cover cropped for phones, shown in place of the cover on screens narrower than 640 px
+      field :cover_mobile_url, "coverMobileUrl"
+      field :theme, "theme", "OrganizationPageTheme"
+      field :seo, "seo", "OrganizationPageSeo"
+      # Brand guidelines, shown on the company page and linked from every campaign's brief
+      field :guidelines, "guidelines", "OrganizationPageGuidelines"
+    end
+
+    class OrganizationPageContactItem < Model
+      # Like Email or Discord
+      field :label, "label"
+      # An email address or a link
+      field :value, "value"
+    end
+
+    # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+    class OrganizationPageCoverFocus < Model
+      field :x, "x"
+      field :y, "y"
+    end
+
+    class OrganizationPageFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class OrganizationPageGalleryItem < Model
+      field :type, "type"
+      # An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or TikTok link
+      field :url, "url"
+      field :caption, "caption"
+    end
+
+    # Brand guidelines, shown on the company page and linked from every campaign's brief
+    class OrganizationPageGuidelines < Model
+      field :dos, "dos"
+      field :donts, "donts"
+      field :approved_claims, "approvedClaims"
+      field :banned_claims, "bannedClaims"
+    end
+
+    class OrganizationPagePressItem < Model
+      field :name, "name"
+      field :url, "url"
+      field :logo_url, "logoUrl"
+    end
+
+    class OrganizationPageSections < Model
+      # Sections in the order the page shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the page leaves out. `campaigns` is always shown
+      field :hidden, "hidden"
+    end
+
+    class OrganizationPageSeo < Model
+      field :title, "title"
+      field :description, "description"
+      # The picture a shared link shows; the cover otherwise
+      field :image_url, "imageUrl"
+      # Asks search engines not to list the company page
+      field :noindex, "noindex"
+    end
+
+    class OrganizationPageTheme < Model
+      # Corners of the page's buttons: rounded, pill or square
+      field :buttons, "buttons"
+      # How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or caps (capitals)
+      field :headings, "headings"
+    end
+
+    class OrganizationPageValuesItem < Model
+      field :icon, "icon"
+      field :title, "title"
+      field :text, "text"
+    end
+
     class OrganizationRating < Model
       field :average, "average"
       field :count, "count"
@@ -2171,6 +3032,14 @@ module Clickambassador
       field :label, "label"
       # http or https
       field :url, "url"
+    end
+
+    class OrganizationVerification < Model
+      # `pending`: a domain check was started (organization.verification.start) and has not passed yet
+      field :status, "status"
+      # `dns`: the organization proved it controls its website's domain; `manual`: checked by Click Ambassador; null while unverified
+      field :method, "method"
+      field :verified_at, "verifiedAt"
     end
 
     class Package < Model
@@ -2207,6 +3076,29 @@ module Clickambassador
       field :removed, "removed"
     end
 
+    class PageAnalytics < Model
+      field :views, "views"
+      field :unique_visitors, "uniqueVisitors"
+      field :applications_started, "applicationsStarted"
+      field :applications_finished, "applicationsFinished"
+      field :sections, "sections", ["PageAnalyticsSectionsItem"]
+      field :sources, "sources", ["PageSource"]
+    end
+
+    class PageAnalyticsSectionsItem < Model
+      # A section of the company page, or `reviews`
+      field :section, "section"
+      field :views, "views"
+    end
+
+    class PageSource < Model
+      field :source, "source"
+      field :visits, "visits"
+      field :unique_visitors, "uniqueVisitors"
+      field :applications_started, "applicationsStarted"
+      field :applications, "applications"
+    end
+
     class Participation < Model
       field :id, "id"
       field :campaign_id, "campaignId"
@@ -2215,14 +3107,17 @@ module Clickambassador
       field :application_note, "applicationNote"
       field :application_answers, "applicationAnswers", ["ParticipationApplicationAnswersItem"]
       field :tags, "tags"
+      field :shortlisted, "shortlisted"
       field :invitation_id, "invitationId"
       field :social_account_ids, "socialAccountIds"
+      field :source, "source"
       # Per-creator compensation terms that replace the campaign's, or null
       field :compensation_override, "compensationOverride"
       field :referral_participant_id, "referralParticipantId"
       field :referral_code, "referralCode"
       field :referral_url, "referralUrl"
       field :accepted_at, "acceptedAt"
+      field :waitlisted_at, "waitlistedAt"
       field :created_at, "createdAt"
     end
 
@@ -2239,6 +3134,7 @@ module Clickambassador
 
     class ParticipationsListItem < Model
       field :participation, "participation", "Participation"
+      field :score, "score", "ParticipationsListItemScore"
       field :creator, "creator", "ParticipationsListItemCreator"
     end
 
@@ -2248,6 +3144,12 @@ module Clickambassador
       field :display_name, "displayName"
       field :avatar_url, "avatarUrl"
       field :country, "country"
+    end
+
+    class ParticipationsListItemScore < Model
+      # 0 to 100: the points earned as a percent of the points possible
+      field :score, "score"
+      field :parts, "parts"
     end
 
     class PartnerImportResult < Model
@@ -2328,6 +3230,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "PublicCampaignBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -2340,8 +3244,16 @@ module Clickambassador
       field :eligibility, "eligibility", "PublicCampaignEligibility"
       # What a creator earns. Program credentials and link templates are never included
       field :terms, "terms"
+      # A change of terms that creators were given notice of: `terms` still shows what is in force, this what changes and when. Clips submitted before `effectiveAt` keep the current terms
+      field :upcoming_terms, "upcomingTerms", "PublicCampaignUpcomingTerms"
       # Cover, gallery, highlights, FAQ, application questions and perks
       field :presentation, "presentation", "PublicCampaignPresentation"
+      # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
+      field :stats, "stats", "PublicCampaignStats"
+      # The translation applied to `name`, `description`, `presentation.highlights` and `presentation.faq` (see the `locale` query parameter); null: as the business first wrote them
+      field :locale, "locale"
+      # The campaign's most viewed verified clips, only of creators who agreed to have their work shown; each with the range of what it earned. Empty when the listing hides its `clips` section
+      field :example_clips, "exampleClips", ["PublicCampaignExampleClipsItem"]
     end
 
     class PublicCampaignBrand < Model
@@ -2357,11 +3269,13 @@ module Clickambassador
       field :messaging, "messaging"
       # Accounts or names every publication must mention
       field :required_mentions, "requiredMentions"
+      # Names that must be said out loud in the video, checked against what is heard in a draft
+      field :spoken_mentions, "spokenMentions"
       # Hashtags every publication must carry
       field :hashtags, "hashtags"
       # Things creators must not say
       field :prohibited_claims, "prohibitedClaims"
-      # Content angles creators can pick from, like "before and after" or "day in the life"
+      # Content angles creators pick from when they send a draft or a clip, each with its own hooks, beats, examples and optionally its own rate. A plain string is an angle of that name and nothing more
       field :angles, "angles"
       # How long a clip should be, like 15 to 45 seconds
       field :length_guidance, "lengthGuidance"
@@ -2395,6 +3309,8 @@ module Clickambassador
       field :starts_at, "startsAt"
       field :ends_at, "endsAt"
       field :org_name, "orgName"
+      # Whether the organization behind the campaign is verified
+      field :org_verified, "orgVerified"
       field :brand, "brand", "PublicCampaignCardBrand"
       field :headline, "headline"
       # Clipping: the brief's length guidance. Ambassador: the product promoted
@@ -2412,6 +3328,16 @@ module Clickambassador
       field :slug, "slug"
       field :name, "name"
       field :verified, "verified"
+      # The company's brand guidelines (do's, don'ts, approved and banned claims) every brief is read with; null when it wrote none
+      field :guidelines, "guidelines", "PublicCampaignCompanyGuidelines"
+    end
+
+    # Brand guidelines, shown on the company page and linked from every campaign's brief
+    class PublicCampaignCompanyGuidelines < Model
+      field :dos, "dos"
+      field :donts, "donts"
+      field :approved_claims, "approvedClaims"
+      field :banned_claims, "bannedClaims"
     end
 
     class PublicCampaignEligibility < Model
@@ -2423,10 +3349,34 @@ module Clickambassador
       field :require_verified_account, "requireVerifiedAccount"
     end
 
+    class PublicCampaignExampleClipsItem < Model
+      field :url, "url"
+      field :platform, "platform"
+      field :views, "views"
+      field :creator, "creator", "PublicCampaignExampleClipsItemCreator"
+      field :earnings, "earnings", "EarningsBand"
+      field :currency, "currency"
+    end
+
+    class PublicCampaignExampleClipsItemCreator < Model
+      field :display_name, "displayName"
+      # Null when the creator is not in the public directory
+      field :username, "username"
+      field :avatar_url, "avatarUrl"
+    end
+
     # Cover, gallery, highlights, FAQ, application questions and perks
     class PublicCampaignPresentation < Model
+      field :sections, "sections", "PublicCampaignPresentationSections"
+      # The language the listing's own text is written in
+      field :language, "language"
+      # The listing's text in other languages, keyed by locale (`es`, `pt-BR`): `headline`, `summary`, `highlights`, `faq`, written by the business. The public listing picks one from the visitor's browser languages, the creator workspace from the creator's languages; nothing is translated by machine
+      field :translations, "translations"
       field :cover_url, "coverUrl"
+      # Pictures and videos of the listing. Each is an image address, or {url, type, caption}: an address you host or the `url` assets.upload_url returned; a video is an uploaded file or a YouTube or TikTok link
       field :gallery, "gallery"
+      # Counts the listing shows, computed from records: creators (accepted creators), clips (verified publications), paid (paid out to creators). Each appears once it is above zero
+      field :live_stats, "liveStats"
       field :highlights, "highlights"
       field :faq, "faq", ["PublicCampaignPresentationFaqItem"]
       field :questions, "questions", ["PublicCampaignPresentationQuestionsItem"]
@@ -2446,6 +3396,25 @@ module Clickambassador
       field :required, "required"
     end
 
+    class PublicCampaignPresentationSections < Model
+      # Sections in the order the listing shows them; ones left out follow in the usual order
+      field :order, "order"
+      # Sections the listing leaves out. `pay`, `brief` and `eligibility` are always shown. `clips`: example clips, the campaign's most viewed verified clips of creators who agreed to be shown
+      field :hidden, "hidden"
+    end
+
+    # Counts the business chose to show (`presentation.liveStats`): accepted creators, verified clips, cents paid out to creators. Each null when switched off or still zero
+    class PublicCampaignStats < Model
+      field :creators, "creators"
+      field :clips, "clips"
+      field :paid_cents, "paidCents"
+    end
+
+    class PublicCampaignUpcomingTerms < Model
+      field :effective_at, "effectiveAt"
+      field :changes, "changes"
+    end
+
     class PublicCompany < Model
       field :id, "id"
       field :slug, "slug"
@@ -2461,7 +3430,17 @@ module Clickambassador
       field :website, "website"
       field :accent_color, "accentColor"
       field :social_links, "socialLinks", ["PublicCompanySocialLinksItem"]
+      # The first of featuredCampaigns
       field :featured_campaign, "featuredCampaign", "PublicCampaignCard"
+      # Campaigns the company pins to the top, in its order, while they are listed
+      field :featured_campaigns, "featuredCampaigns", ["PublicCampaignCard"]
+      # The page's sections in the company's order, hidden ones left out
+      field :sections, "sections"
+      # The company's own words and media; a hidden section's content is empty
+      field :page, "page", "PublicCompanyPage"
+      # Creators with the most verified views in the company's campaigns who agreed to have their work shown (`showcaseClips` on their profile). Empty when the page hides the section
+      field :top_creators, "topCreators", ["PublicCompanyTopCreatorsItem"]
+      field :trust, "trust", "CompanyTrust"
       field :reviews, "reviews", ["PublicReview"]
       field :brands, "brands", ["PublicCompanyBrandsItem"]
       # The company's open campaigns, one page of them
@@ -2497,9 +3476,115 @@ module Clickambassador
       field :open_campaigns, "openCampaigns"
     end
 
+    # The company's own words and media; a hidden section's content is empty
+    class PublicCompanyPage < Model
+      # Plain text. A blank line starts a paragraph; a line starting with `## ` is a heading
+      field :about, "about"
+      # Why creators work with the company: none, or 3 to 6 cards
+      field :values, "values", ["PublicCompanyPageValuesItem"]
+      field :faq, "faq", ["PublicCompanyPageFaqItem"]
+      field :gallery, "gallery", ["PublicCompanyPageGalleryItem"]
+      # "As seen on": where the company was written about
+      field :press, "press", ["PublicCompanyPagePressItem"]
+      field :contact, "contact", ["PublicCompanyPageContactItem"]
+      # Brand guidelines, shown on the company page and linked from every campaign's brief
+      field :guidelines, "guidelines", "PublicCompanyPageGuidelines"
+      # A video in place of the cover: an uploaded MP4 (assets.upload_url), or a YouTube or TikTok link
+      field :video_url, "videoUrl"
+      # With the accent colour, shades the band behind the page header
+      field :secondary_color, "secondaryColor"
+      # The logo shown to visitors whose device uses a dark theme
+      field :logo_dark_url, "logoDarkUrl"
+      # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+      field :cover_focus, "coverFocus", "PublicCompanyPageCoverFocus"
+      # A cover cropped for phones, shown in place of the cover on screens narrower than 640 px
+      field :cover_mobile_url, "coverMobileUrl"
+      field :theme, "theme", "PublicCompanyPageTheme"
+      field :seo, "seo", "PublicCompanyPageSeo"
+    end
+
+    class PublicCompanyPageContactItem < Model
+      # Like Email or Discord
+      field :label, "label"
+      # An email address or a link
+      field :value, "value"
+    end
+
+    # The point of the cover image that stays in view when it is cropped, in percent from the left and from the top
+    class PublicCompanyPageCoverFocus < Model
+      field :x, "x"
+      field :y, "y"
+    end
+
+    class PublicCompanyPageFaqItem < Model
+      field :question, "question"
+      field :answer, "answer"
+    end
+
+    class PublicCompanyPageGalleryItem < Model
+      field :type, "type"
+      # An address you host, or the `url` assets.upload_url returned. A video: an uploaded file, or a YouTube or TikTok link
+      field :url, "url"
+      field :caption, "caption"
+    end
+
+    # Brand guidelines, shown on the company page and linked from every campaign's brief
+    class PublicCompanyPageGuidelines < Model
+      field :dos, "dos"
+      field :donts, "donts"
+      field :approved_claims, "approvedClaims"
+      field :banned_claims, "bannedClaims"
+    end
+
+    class PublicCompanyPagePressItem < Model
+      field :name, "name"
+      field :url, "url"
+      field :logo_url, "logoUrl"
+    end
+
+    class PublicCompanyPageSeo < Model
+      field :title, "title"
+      field :description, "description"
+      # The picture a shared link shows; the cover otherwise
+      field :image_url, "imageUrl"
+      # Asks search engines not to list the company page
+      field :noindex, "noindex"
+    end
+
+    class PublicCompanyPageTheme < Model
+      # Corners of the page's buttons: rounded, pill or square
+      field :buttons, "buttons"
+      # How the page's headings are set in the one font the site ships: heavy (extra bold), medium (semibold) or caps (capitals)
+      field :headings, "headings"
+    end
+
+    class PublicCompanyPageValuesItem < Model
+      field :icon, "icon"
+      field :title, "title"
+      field :text, "text"
+    end
+
     class PublicCompanySocialLinksItem < Model
       field :label, "label"
       field :url, "url"
+    end
+
+    class PublicCompanyTopCreatorsItem < Model
+      field :display_name, "displayName"
+      # Null when the creator is not in the public directory
+      field :username, "username"
+      field :avatar_url, "avatarUrl"
+      field :verified_views, "verifiedViews"
+      field :earnings, "earnings", "EarningsBand"
+      field :currency, "currency"
+      # Their most viewed verified clips for this company
+      field :clips, "clips", ["PublicCompanyTopCreatorsItemClipsItem"]
+    end
+
+    class PublicCompanyTopCreatorsItemClipsItem < Model
+      field :url, "url"
+      field :platform, "platform"
+      field :views, "views"
     end
 
     class PublicCreator < Model
@@ -2536,6 +3621,8 @@ module Clickambassador
       field :countries, "countries"
       # Present when the figures were read from that platform's own analytics of the creator's connected account; absent: stated by the creator
       field :verified, "verified"
+      # With `verified`: the day (YYYY-MM-DD) the figures were read; they are read again every week
+      field :as_of, "asOf"
       # The largest age group
       field :age_group, "ageGroup"
       field :female_percent, "femalePercent"
@@ -2661,13 +3748,24 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
-      # Which of the brief's angles the clip takes, when the creator said
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
       field :angle, "angle"
       # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
       field :campaign_name, "campaignName"
       field :currency, "currency"
       field :history, "history", ["PublicationDetailHistoryItem"]
@@ -2706,13 +3804,24 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
-      # Which of the brief's angles the clip takes, when the creator said
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
       field :angle, "angle"
       # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
       field :creator_name, "creatorName"
       field :creator_username, "creatorUsername"
       field :account_handle, "accountHandle"
@@ -2734,6 +3843,45 @@ module Clickambassador
       field :expired, "expired"
       # Whether the creator has given the ad code (the code itself is `adCode`)
       field :ad_code, "adCode"
+    end
+
+    class PublicationsAdCodeMarkUsedResult < Model
+      field :id, "id"
+      field :participation_id, "participationId"
+      field :campaign_id, "campaignId"
+      field :creator_id, "creatorId"
+      field :social_account_id, "socialAccountId"
+      field :platform, "platform"
+      field :url, "url"
+      field :normalized_url, "normalizedUrl"
+      field :description, "description"
+      field :evidence_url, "evidenceUrl"
+      field :status, "status"
+      field :review_note, "reviewNote"
+      field :views, "views"
+      field :settled_cents, "settledCents"
+      field :submitted_at, "submittedAt"
+      field :verified_at, "verifiedAt"
+      field :last_synced_at, "lastSyncedAt"
+      field :sync_error, "syncError"
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
+      field :angle, "angle"
+      # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
+      field :ad_code, "adCode"
+      field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
+      # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
+      field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     class PublicationsMetricsRecordResult < Model
@@ -2762,13 +3910,80 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
-      # Which of the brief's angles the clip takes, when the creator said
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
       field :angle, "angle"
       # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
+    end
+
+    class PublicationsViewsApproveResult < Model
+      # Credited to the creator by this call
+      field :granted_cents, "grantedCents"
+      # The clip's cumulative earnings
+      field :settled_cents, "settledCents"
+    end
+
+    class RateCard < Model
+      field :id, "id"
+      field :title, "title"
+      field :campaign_type, "campaignType"
+      # A creator's own pay, the shape participations.terms.set takes for that campaign type
+      field :terms, "terms"
+    end
+
+    class ReportingSettings < Model
+      # The weekly report by email; null when off
+      field :report, "report", "ReportingSettingsReport"
+      # The daily digest; null when off. The webhook address is never returned
+      field :digest, "digest", "ReportingSettingsDigest"
+      # The organization's own bucket for the weekly data push; null when none. The secret key is never returned
+      field :export_bucket, "exportBucket", "ReportingSettingsExportBucket"
+    end
+
+    class ReportingSettingsDigest < Model
+      field :service, "service"
+      field :hour_utc, "hourUtc"
+      field :last_sent_day, "lastSentDay"
+      # Why the last digest was not delivered; null after a delivery
+      field :last_error, "lastError"
+    end
+
+    class ReportingSettingsExportBucket < Model
+      field :endpoint, "endpoint"
+      field :bucket, "bucket"
+      field :region, "region"
+      field :access_key_id, "accessKeyId"
+      field :prefix, "prefix"
+      # The Monday of the last week pushed
+      field :last_pushed_week, "lastPushedWeek"
+      # Why the last push failed; null after a success
+      field :last_error, "lastError"
+    end
+
+    class ReportingSettingsReport < Model
+      # 0 = Sunday to 6 = Saturday, UTC
+      field :weekday, "weekday"
+      # User ids of members
+      field :recipients, "recipients"
+    end
+
+    class ReportsDigestTestResult < Model
+      field :ok, "ok"
+      field :error, "error"
     end
 
     class Review < Model
@@ -2852,13 +4067,24 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
-      # Which of the brief's angles the clip takes, when the creator said
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
       field :angle, "angle"
       # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     class SandboxPublicationsSubmitResult < Model
@@ -2880,13 +4106,24 @@ module Clickambassador
       field :verified_at, "verifiedAt"
       field :last_synced_at, "lastSyncedAt"
       field :sync_error, "syncError"
-      # Which of the brief's angles the clip takes, when the creator said
+      # The id of the brief's angle the clip takes (`brief.angles[].id`), when the creator said, at submission or on the draft it was made from
       field :angle, "angle"
       # The creator's authorization to run the clip as a paid ad (a TikTok Spark Ads code, a Meta partnership ad code), in a campaign whose `config.rights.paidAds` is on
       field :ad_code, "adCode"
       field :ad_code_at, "adCodeAt"
+      # When the platform stops honouring the ad code, where the creator said
+      field :ad_code_expires_at, "adCodeExpiresAt"
+      # When a member marked the ad code as put into an ad (publications.ad_code.mark_used)
+      field :ad_code_used_at, "adCodeUsedAt"
+      # When the creator was reminded that the clip has no ad code yet; sent once
+      field :ad_code_reminded_at, "adCodeRemindedAt"
+      # The hook of that angle's library the clip opens with, when the creator said
+      field :hook, "hook"
+      field :approved_views, "approvedViews"
+      field :terms_version, "termsVersion"
       # The earlier publication this is the same video as (by the same creator on another account, or by another creator in the campaign). The first post of a video counts; a later one waits in `pending_verification` with a `duplicate_clip` fraud alert until a reviewer decides. Detected where the platform publishes pictures of the video (YouTube)
       field :duplicate_of_id, "duplicateOfId"
+      field :top_performer_at, "topPerformerAt"
     end
 
     class SavedReply < Model
@@ -2911,6 +4148,19 @@ module Clickambassador
       field :deleted, "deleted"
     end
 
+    class SimilarCreator < Model
+      field :creator_id, "creatorId"
+      field :username, "username"
+      field :display_name, "displayName"
+      field :avatar_url, "avatarUrl"
+      field :country, "country"
+      field :categories, "categories"
+      field :social_accounts, "socialAccounts", ["SocialAccount"]
+      field :pipeline_status, "pipelineStatus"
+      field :similarity, "similarity"
+      field :parts, "parts"
+    end
+
     class SocialAccount < Model
       field :id, "id"
       field :platform, "platform"
@@ -2925,6 +4175,14 @@ module Clickambassador
     class SocialAccountsConnectStartResult < Model
       # Open in a browser; a human must complete the sign-in
       field :url, "url"
+    end
+
+    class SocialAccountsMessageCodeConfirmResult < Model
+      field :verified, "verified"
+    end
+
+    class SocialAccountsMessageCodeSendResult < Model
+      field :sent, "sent"
     end
 
     class SocialAccountsRemoveResult < Model
@@ -3013,6 +4271,15 @@ module Clickambassador
       field :token, "token", "ApiToken"
       # The bearer secret. Shown once
       field :secret, "secret"
+    end
+
+    class VerificationRecord < Model
+      field :domain, "domain"
+      field :record_type, "recordType"
+      # The name of the record, like _clickambassador.example.com
+      field :record_name, "recordName"
+      # Its exact value
+      field :record_value, "recordValue"
     end
 
     class WebhookDelivery < Model
