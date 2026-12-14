@@ -40,7 +40,7 @@ module Clickambassador
 
     class CampaignsListing < Resource
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::CampaignListing
-      def update: (id: String, ?sections: Hash[Symbol | String, untyped], ?language: String, ?translations: Hash[Symbol | String, untyped], ?cover_url: String, ?gallery: Array[untyped], ?live_stats: Array[("creators" | "clips" | "paid")], ?highlights: Array[String], ?faq: Array[Hash[Symbol | String, untyped]], ?questions: Array[Hash[Symbol | String, untyped]], ?welcome_message: String, ?perks: Array[String], ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CampaignListing
+      def update: (id: String, ?sections: Hash[Symbol | String, untyped], ?language: String, ?headline: String, ?summary: String, ?translations: Hash[Symbol | String, untyped], ?cover_url: String, ?gallery: Array[untyped], ?live_stats: Array[("creators" | "clips" | "paid")], ?highlights: Array[String], ?faq: Array[Hash[Symbol | String, untyped]], ?questions: Array[Hash[Symbol | String, untyped]], ?welcome_message: String, ?perks: Array[String], ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CampaignListing
     end
 
     class CampaignsCompensation < Resource
@@ -58,10 +58,10 @@ module Clickambassador
 
     class Campaigns < Resource
       def list: (?limit: Integer, ?offset: Integer, ?status: ("draft" | "pending_review" | "scheduled" | "active" | "paused" | "budget_exhausted" | "completed" | "cancelled" | "archived"), ?request_options: Clickambassador::request_options) -> Page[Models::CampaignSummary]
-      def create: (name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, type: ("clipping" | "ambassador"), ?use_defaults: bool, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
+      def create: (name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?listed: bool, ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, type: ("clipping" | "ambassador"), ?use_defaults: bool, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
       def get: (id: String, ?request_options: Clickambassador::request_options) -> Models::CampaignsGetResult
-      def update: (id: String, ?name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
-      def diff: (id: String, ?name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, ?listing: Hash[Symbol | String, untyped], ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CampaignDiff
+      def update: (id: String, ?name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?listed: bool, ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
+      def diff: (id: String, ?name: String, ?description: String?, ?brand_id: String?, ?access_mode: ("public" | "application" | "invite_only"), ?listed: bool, ?starts_at: String?, ?ends_at: String?, ?platforms: Array[("tiktok" | "instagram" | "youtube" | "facebook" | "x")], ?industry: String?, ?eligibility: Hash[Symbol | String, untyped], ?config: untyped, ?brief: Hash[Symbol | String, untyped], ?currency: String, ?budget_cents: Integer, ?listing: Hash[Symbol | String, untyped], ?partial: bool, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::CampaignDiff
       def publish: (id: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
       def pause: (id: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
       def resume: (id: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::Campaign
@@ -239,10 +239,16 @@ module Clickambassador
       def remove: (?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::ReportingSettings
     end
 
+    class ExportsBigquery < Resource
+      def set: (project_id: String, dataset: String, ?service_account_key: String, ?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::ReportingSettings
+      def remove: (?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::ReportingSettings
+    end
+
     class Exports < Resource
       def get: (dataset: String, ?request_options: Clickambassador::request_options) -> (Models::DatasetExport | String)
-      def create: (?datasets: Array[("publications" | "earnings" | "participations" | "conversions")], ?destination: ("link" | "bucket"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ExportResult
+      def create: (?datasets: Array[("publications" | "earnings" | "participations" | "conversions")], ?destination: ("link" | "bucket" | "bigquery"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::ExportResult
       def bucket: () -> ExportsBucket
+      def bigquery: () -> ExportsBigquery
     end
 
     class CreatorsNotes < Resource
@@ -412,7 +418,7 @@ module Clickambassador
     end
 
     class OrganizationVerification < Resource
-      def start: (?idempotency_key: String, ?dry_run: bool, ?request_options: Clickambassador::request_options) -> Models::VerificationRecord
+      def start: (?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::VerificationRecord
       def check: (?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::OrganizationVerification
     end
 
@@ -475,22 +481,11 @@ module Clickambassador
       def check: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SocialAccountsVerificationCheckResult
     end
 
-    class SocialAccountsMessageCode < Resource
-      def send: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SocialAccountsMessageCodeSendResult
-      def confirm: (id: String, code: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SocialAccountsMessageCodeConfirmResult
-    end
-
-    class SocialAccountsConnect < Resource
-      def start: (platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SocialAccountsConnectStartResult
-    end
-
     class SocialAccounts < Resource
       def list: (?request_options: Clickambassador::request_options) -> Array[Models::CreatorSocialAccount]
       def add: (platform: ("tiktok" | "instagram" | "youtube" | "facebook" | "x"), account: String, ?followers: Integer?, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::CreatorSocialAccount
       def remove: (id: String, ?idempotency_key: String, ?request_options: Clickambassador::request_options) -> Models::SocialAccountsRemoveResult
       def verification: () -> SocialAccountsVerification
-      def message_code: () -> SocialAccountsMessageCode
-      def connect: () -> SocialAccountsConnect
     end
 
     class SavedAnswers < Resource
